@@ -64,13 +64,14 @@ jobs:
           brew install mobile-dev-inc/tap/maestro
           xcrun simctl location "$PHONE" set 28.5933,77.2197
           xcrun simctl status_bar "$PHONE" override --time 9:41 --batteryLevel 100 --batteryState charged --cellularBars 4
-          mkdir -p shots && cd shots
-          maestro --device "$PHONE" test ../.maestro/store-screenshots.yaml
+          maestro --device "$PHONE" test --test-output-dir="$GITHUB_WORKSPACE/shots" .maestro/store-screenshots.yaml
+          find shots -name '*.png'
+          [ "$(find shots -name '[1-6]-*.png' | wc -l)" -ge 6 ] || { echo "::warning::Store screenshots are missing"; exit 1; }
       - uses: actions/upload-artifact@v4
         if: always()
         with:
           name: store-screenshots
-          path: shots/*.png
+          path: shots/**/*.png
           if-no-files-found: ignore
       - uses: actions/upload-artifact@v4
         if: always()
