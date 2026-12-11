@@ -48,6 +48,6 @@ python3 tests/e2e.py && python3 tests/e2e_more.py && python3 tests/e2e_practice.
 
 Run `npm run build:map` after editing `src/map/mapCore.js`.
 
-Not yet tested on real phones or real GPS. The iPhone and Android builds pass on GitHub. Neither has been tried on a real phone yet.
+Not yet tested on real phones or real GPS. The iPhone and Android builds pass on GitHub.
 
 The iPhone job also plays the practice round with Maestro (`.maestro/`) and saves store screenshots as a download on the run.
