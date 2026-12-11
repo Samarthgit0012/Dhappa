@@ -1,0 +1,47 @@
+name: Android APK
+on:
+  push:
+    branches: [main]
+    paths: ['App.tsx', 'index.ts', 'app.json', 'app.config.js', 'package*.json', 'src/**', 'assets/**', '.github/workflows/android.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: android
+  cancel-in-progress: true
+
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+          cache: gradle
+          cache-dependency-path: package-lock.json
+      - run: npm ci
+      - run: npm run build:map
+      - run: npx expo prebuild --platform android --no-install
+        env:
+          CI: 1
+      # Signed with the template's debug key: fine for testing with friends, not for the Play Store.
+      - run: ./gradlew assembleRelease --no-daemon
+        working-directory: android
+        env:
+          NODE_ENV: production
+      - name: Publish the APK as a download
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          cp android/app/build/outputs/apk/release/app-release.apk dhappa.apk
+          gh release delete android-test --yes --cleanup-tag || true
+          gh release create android-test dhappa.apk --target "$GITHUB_SHA" --prerelease \
+            --title "Android test build" --notes "Built from ${GITHUB_SHA::7}. Download dhappa.apk on your Android phone."
