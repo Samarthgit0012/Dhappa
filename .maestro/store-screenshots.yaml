@@ -25,7 +25,10 @@ appId: io.github.samarthgit0012.dhappa
     visible: "Got it"
     timeout: 20000
 - takeScreenshot: 3-your-role
-- tapOn: "Got it"
+# The sheet closes by itself when the head start ends.
+- tapOn:
+    text: "Got it"
+    optional: true
 - extendedWaitUntil:
     visible: "Next ping in.*"
     timeout: 60000
