@@ -43,8 +43,8 @@ jobs:
         run: |
           APP=$(ls -d build/Build/Products/Release-iphonesimulator/*.app | head -1)
           ID=$(/usr/libexec/PlistBuddy -c 'Print CFBundleIdentifier' "$APP/Info.plist")
-          # A Pro Max gives the screen size the App Store asks for.
-          PHONE=$(xcrun simctl list devices available | grep -E 'iPhone [^(]*Pro Max' | tail -1 | grep -oE '[0-9A-F-]{36}')
+          # The App Store requires the medium iPhone size (1206x2622), which the plain "Pro" models have.
+          PHONE=$(xcrun simctl list devices available | grep -E 'iPhone [0-9]+ Pro \(' | tail -1 | grep -oE '[0-9A-F-]{36}')
           [ -n "$PHONE" ] || PHONE=$(xcrun simctl list devices available | grep -m1 'iPhone' | grep -oE '[0-9A-F-]{36}')
           echo "PHONE=$PHONE" >> "$GITHUB_ENV"
           xcrun simctl boot "$PHONE"
