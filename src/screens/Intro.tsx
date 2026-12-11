@@ -1,7 +1,8 @@
 // Age check, home, how to play, and privacy.
 import { useState } from 'react';
-import { Platform, Text, TextInput, View } from 'react-native';
+import { Linking, Platform, Text, TextInput, View } from 'react-native';
 import { api } from '../api';
+import { WEB_URL } from '../config';
 import { Button, C, Card, H, Note, P, Page, s } from '../ui';
 
 export function AgeGate({ blocked, onResult }: { blocked: boolean; onResult: (adult: boolean) => void }) {
@@ -129,6 +130,7 @@ export function Privacy({ onBack, onDeleted }: { onBack: () => void; onDeleted: 
         <P>Live positions: when the game ends (an open SOS stays until cancelled, at most about an hour). Paths: 1 hour after the game. Game records and names: within 24 hours.</P>
         <P muted>Map images come from OpenStreetMap, which sees the area your map shows. No ads, no analytics.</P>
       </Card>
+      <Button kind="plain" label="Full privacy policy" onPress={() => Linking.openURL(`${WEB_URL}privacy.html`)} />
       {!!error && <Note tone="danger">{error}</Note>}
       {confirm ? (
         <>

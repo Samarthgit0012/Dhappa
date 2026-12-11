@@ -29,6 +29,11 @@ jobs:
           npm run build:web
           # Without this, GitHub Pages drops the _expo folder.
           touch dist/.nojekyll
+          # Never publish a policy page with an unfilled contact.
+          if grep -q '\[\[CONTACT' dist/privacy.html dist/support.html; then
+            echo "::warning::Add the contact name and email to public/privacy.html and public/support.html"
+            rm dist/privacy.html dist/support.html
+          fi
       - name: Publish to the gh-pages branch
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
