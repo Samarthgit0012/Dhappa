@@ -130,7 +130,7 @@ with sync_playwright() as p:
     bilal.screenshot(path=f"{SHOTS}/10-tag-prompt.png")
     btn(bilal, "Yes, I'm caught").click()
     expect(bilal.get_by_text("Watching", exact=True)).to_be_visible()
-    expect(host.get_by_text("Dhappa! You caught Bilal.")).to_be_visible()
+    expect(host.get_by_text("Gotcha! You caught Bilal.")).to_be_visible()
 
     # SOS reaches everyone, even before the sender's phone has a location.
     b_ctx.set_geolocation(None)

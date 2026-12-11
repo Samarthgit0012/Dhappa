@@ -1,31 +1,30 @@
-// "Dusk in the park": an indigo evening sky, cream stickers that stay readable in sunlight,
-// marigold for the main action, coral for hunters and leaf green for hiders.
+// An arcade party game: royal blue, chunky black outlines, one loud yellow button.
+// White panels keep text readable in bright sun.
 export const C = {
-  sky: '#2B1E73',
-  night: '#1D1456',
-  glow: '#6B46C1',
-  mist: '#CFC6FF', // quiet text on the sky
-  paper: '#FFF5DC', // sticker surface
-  card: '#FFFCF2',
-  line: '#E6D8AE',
-  ink: '#1C1147',
-  muted: '#5D5485',
-  marigold: '#FFC22B',
-  marigoldDeep: '#C98600',
-  hunter: '#D93A34',
-  hider: '#0C7F5B',
-  leaf: '#3DDC97',
-  spectator: '#6A6391',
-  me: '#2563EB',
-  warnBg: '#FFE59A',
-  dangerBg: '#FFD0CB',
-  okBg: '#C4F5DD',
-  off: '#CFC9E6',
+  sky: '#1B63D8',
+  night: '#0C2F78',
+  mist: '#E3EEFF', // quiet text on the blue
+  paper: '#FFFFFF',
+  card: '#FFFFFF',
+  line: '#C9D3EA',
+  ink: '#000000',
+  muted: '#47536E',
+  marigold: '#FFC800',
+  marigoldDeep: '#D99400',
+  hunter: '#E8352C',
+  hider: '#27A319',
+  leaf: '#4FD83A',
+  blue: '#1E8BFF',
+  spectator: '#77809A',
+  me: '#1E8BFF',
+  warnBg: '#FFE673',
+  dangerBg: '#FFD0CC',
+  okBg: '#CFF8C4',
+  off: '#B8C0D6',
 };
 
-// Baloo 2 is by Ek Type in Mumbai: round and loud, and it can write धप्पा too.
-// Only two weights are shipped, to keep the first load small on mobile data.
+// Lilita One for anything shouted; the phone's own font for anything read.
 export const F = {
-  display: 'Baloo2_800ExtraBold',
-  text: 'Baloo2_600SemiBold',
+  display: 'LilitaOne_400Regular',
+  text: undefined as string | undefined,
 };

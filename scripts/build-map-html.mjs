@@ -3,6 +3,7 @@ import { readFileSync, writeFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { AVATARS } from '../src/map/avatars.js';
 import { mapCss } from '../src/map/mapCore.js';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
@@ -20,7 +21,7 @@ const html = `<!doctype html><html><head><meta charset="utf-8">
 <script>${js}</script>
 <script>${core}
 var send = function (m) { window.ReactNativeWebView.postMessage(JSON.stringify(m)); };
-var controller = createMap(L, document.getElementById('map'), send);
+var controller = createMap(L, document.getElementById('map'), send, ${JSON.stringify(AVATARS)});
 window.dhappaUpdate = controller.update;
 window.addEventListener('resize', controller.resize);
 send({ type: 'ready' });

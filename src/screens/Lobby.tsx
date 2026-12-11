@@ -3,12 +3,12 @@ import * as Clipboard from 'expo-clipboard';
 import { useState } from 'react';
 import { Platform, Share, StyleSheet, Text, View as Box } from 'react-native';
 import { api } from '../api';
-import { Icon, Mascot } from '../art';
+import { Avatar, Icon } from '../art';
 import { WEB_URL } from '../config';
 import GameMap from '../map/GameMap';
 import { sosText } from './Game';
 import type { Fix, Settings, View } from '../types';
-import { Button, C, Card, Chip, F, H, Note, P, Page } from '../ui';
+import { Button, C, Card, Chip, F, H, Note, P, Page, shout } from '../ui';
 
 const RULES = [
   'I am 18 or older.',
@@ -131,13 +131,10 @@ export function Lobby({
         )
       }
     >
-      <Card style={{ alignItems: 'center', gap: 6 }}>
-        <Box style={[ticket.notch, { left: -13 }]} />
-        <Box style={[ticket.notch, { right: -13 }]} />
-        <P muted>Room code</P>
+      <Card style={{ alignItems: 'center', gap: 4, backgroundColor: C.night }}>
+        <Text style={ticket.label}>Room code</Text>
         <Text selectable style={ticket.code}>{game.code}</Text>
-        <Box style={ticket.tear} />
-        <Button small icon="send" kind="dark" label={copied ? 'Invite copied' : 'Invite friends'} onPress={invite} />
+        <Button small icon="send" kind="primary" label={copied ? 'Invite copied' : 'Invite friends'} onPress={invite} />
       </Card>
 
       {players.filter((p) => p.sos && p.id !== me.id).map((p) => (
@@ -163,7 +160,7 @@ export function Lobby({
       )}
 
       <Button
-        icon="torch"
+        icon="hunt"
         kind={me.wants_hunt ? 'danger' : 'plain'}
         label={me.wants_hunt ? '✓ I want to hunt' : 'I want to hunt'}
         onPress={() => act(() => api.ready(game.id, { wantsHunt: !me.wants_hunt }))}
@@ -172,8 +169,8 @@ export function Lobby({
       <H>Players ({players.length})</H>
       <Box style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
         {players.map((p) => (
-          <Box key={p.id} style={[ticket.player, p.id === me.id && { backgroundColor: C.marigold }, !p.ready && { opacity: 0.72 }]}>
-            <Mascot role={p.wants_hunt ? 'hunter' : p.ready ? 'hider' : 'spectator'} size={46} />
+          <Box key={p.id} style={[ticket.player, p.id === me.id && { backgroundColor: C.marigold }]}>
+            <Avatar name={p.name} side={p.wants_hunt ? 'hunter' : p.ready ? 'hider' : 'spectator'} size={54} />
             <Text numberOfLines={1} style={ticket.name}>{p.name}</Text>
             <Text numberOfLines={1} style={ticket.state}>
               {p.id === me.id ? 'You, ' : p.is_host ? 'Host, ' : ''}{p.ready ? 'ready' : p.online ? 'not ready' : 'offline'}
@@ -198,10 +195,9 @@ export function Lobby({
 }
 
 const ticket = StyleSheet.create({
-  notch: { position: 'absolute', top: '56%', width: 26, height: 26, borderRadius: 13, backgroundColor: C.sky, borderWidth: 3, borderColor: C.ink },
-  code: { fontSize: 50, lineHeight: 64, fontFamily: F.display, letterSpacing: 9, color: C.ink, marginRight: -9 },
-  tear: { alignSelf: 'stretch', borderTopWidth: 3, borderStyle: 'dashed', borderColor: C.line, marginVertical: 6, marginHorizontal: 12 },
-  player: { flexBasis: '31%', flexGrow: 1, maxWidth: '32%', alignItems: 'center', paddingVertical: 8, paddingHorizontal: 4, borderRadius: 18, borderWidth: 3, borderBottomWidth: 5, borderColor: C.ink, backgroundColor: C.paper },
+  label: { fontSize: 15, color: C.mist, fontWeight: '700' },
+  code: { fontSize: 52, lineHeight: 62, fontFamily: F.display, letterSpacing: 9, marginRight: -9, ...shout, color: C.marigold },
+  player: { flexBasis: '31%', flexGrow: 1, maxWidth: '32%', alignItems: 'center', paddingVertical: 8, paddingHorizontal: 4, borderRadius: 12, borderWidth: 3, borderBottomWidth: 5, borderColor: C.ink, backgroundColor: C.paper },
   name: { fontFamily: F.display, fontSize: 16, color: C.ink, maxWidth: '100%' },
-  state: { fontFamily: F.text, fontSize: 12, color: C.ink, maxWidth: '100%' },
+  state: { fontSize: 12, color: C.ink, maxWidth: '100%' },
 });

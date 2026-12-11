@@ -1,21 +1,28 @@
-// Shared look: chunky game pieces, high contrast for sunlight, big touch targets for running thumbs.
+// Shared look: arcade buttons and panels, high contrast for sunlight, big touch targets for running thumbs.
 import { createContext, useContext, type ReactNode } from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, View, type StyleProp, type TextStyle, type ViewStyle } from 'react-native';
+import { Platform, Pressable, ScrollView, StyleSheet, Text, View, type StyleProp, type TextStyle, type ViewStyle } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { Icon, type IconName } from './art';
+import { Icon, Logo, type IconName } from './art';
 import { C, F } from './theme';
 
 export { C, F };
 
-/** True where content sits straight on the dusk sky, false on a cream sticker. */
+/** White arcade lettering: a true outline on the web, a hard drop shadow on phones. */
+export const shout: TextStyle = Platform.select<TextStyle>({
+  web: { color: '#fff', textShadow: '-1.5px -1.5px 0 #000, 1.5px -1.5px 0 #000, -1.5px 1.5px 0 #000, 1.5px 1.5px 0 #000, 0 3.5px 0 #000' } as TextStyle,
+  default: { color: '#fff', textShadowColor: '#000', textShadowOffset: { width: 0, height: 2 }, textShadowRadius: 1 },
+})!;
+
+/** True where content sits straight on the blue, false on a white panel. */
 const OnSky = createContext(false);
 
+// Face, lower half, and whether the lettering is white.
 const KINDS = {
-  primary: { bg: C.marigold, fg: C.ink },
-  dark: { bg: '#5440C0', fg: '#fff' },
-  danger: { bg: C.hunter, fg: '#fff' },
-  plain: { bg: C.card, fg: C.ink },
-  hider: { bg: C.hider, fg: '#fff' },
+  primary: { bg: C.marigold, low: '#FFAE00', white: true },
+  dark: { bg: '#2E9BFF', low: '#1478E8', white: true },
+  danger: { bg: '#F4453B', low: '#D62A20', white: true },
+  plain: { bg: '#FFFFFF', low: '#E4EAF7', white: false },
+  hider: { bg: '#38C426', low: '#279E18', white: true },
 };
 
 export function Button({
@@ -37,14 +44,18 @@ export function Button({
   icon?: IconName;
   style?: StyleProp<ViewStyle>;
 }) {
-  const { bg, fg } = disabled ? { bg: C.off, fg: C.muted } : KINDS[kind];
+  const { bg, low, white } = disabled ? { bg: '#C6CDE0', low: '#B3BBD2', white: false } : KINDS[kind];
+  const fg = disabled ? '#5C6580' : white ? '#fff' : C.ink;
   return (
     <Pressable accessibilityRole="button" accessibilityState={{ disabled: !!disabled }} disabled={disabled} onPress={onPress} style={style}>
       {({ pressed }) => (
         // The thick bottom edge is the side of the button; pressing pushes it down into it.
-        <View style={[s.button, small && s.small, big && s.big, { backgroundColor: bg }, pressed && s.pressed, disabled && s.flat]}>
-          {icon && <Icon name={icon} size={big ? 28 : small ? 16 : 20} color={fg} />}
-          <Text style={[s.buttonText, small && { fontSize: 15 }, big && { fontSize: 23 }, { color: fg }]}>{label}</Text>
+        <View style={[s.button, small && s.small, big && s.big, { backgroundColor: bg }, pressed && s.pressed]}>
+          <View pointerEvents="none" style={[s.low, { backgroundColor: low }]} />
+          {icon && <Icon name={icon} size={big ? 30 : small ? 18 : 22} color={fg} />}
+          <Text style={[s.buttonText, small && { fontSize: 16 }, big && { fontSize: 27 }, white && !disabled ? shout : { color: fg }]}>
+            {label}
+          </Text>
         </View>
       )}
     </Pressable>
@@ -58,9 +69,12 @@ export function Page({
   children,
   footer,
   brand,
+  head,
 }: {
   title?: string;
-  /** Show the title as the game's big wordmark. */
+  /** Anything to show in the header instead of a title. */
+  head?: ReactNode;
+  /** Show the game's logo instead of a title. */
   brand?: boolean;
   onBack?: () => void;
   children: ReactNode;
@@ -76,9 +90,11 @@ export function Page({
               <Text style={s.backText}>‹</Text>
             </Pressable>
           )}
-          <Text style={[s.headerText, brand && s.brand]} numberOfLines={1}>
-            {title}
-          </Text>
+          {head ?? (brand ? <Logo width={170} /> : (
+            <Text style={s.headerText} numberOfLines={1}>
+              {title}
+            </Text>
+          ))}
         </View>
         <ScrollView contentContainerStyle={s.body} keyboardShouldPersistTaps="handled">
           {children}
@@ -99,7 +115,7 @@ export function Card({ children, style }: { children: ReactNode; style?: StylePr
 
 export function H({ children, style }: { children: ReactNode; style?: StyleProp<TextStyle> }) {
   const sky = useContext(OnSky);
-  return <Text style={[s.h, sky && { color: C.paper }, style]}>{children}</Text>;
+  return <Text style={[s.h, sky && shout, style]}>{children}</Text>;
 }
 
 export function P({ children, muted, style }: { children: ReactNode; muted?: boolean; style?: StyleProp<TextStyle> }) {
@@ -197,37 +213,36 @@ export function Sheet({ children, onClose, z = 100 }: { children: ReactNode; onC
 const edge = { borderWidth: 3, borderBottomWidth: 6, borderColor: C.ink };
 
 export const s = StyleSheet.create({
-  button: { ...edge, minHeight: 58, borderRadius: 18, flexDirection: 'row', gap: 9, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 16 },
-  small: { minHeight: 46, borderRadius: 14, paddingHorizontal: 12, gap: 6 },
-  big: { minHeight: 70, borderRadius: 22 },
+  button: { ...edge, minHeight: 58, borderRadius: 12, flexDirection: 'row', gap: 9, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 16, overflow: 'hidden' },
+  low: { position: 'absolute', left: 0, right: 0, bottom: 0, height: '46%' },
+  small: { minHeight: 46, borderRadius: 10, paddingHorizontal: 12, gap: 6 },
+  big: { minHeight: 72, borderRadius: 14 },
   pressed: { borderBottomWidth: 3, marginTop: 3 },
-  flat: { borderColor: '#8F86BC' },
-  buttonText: { fontSize: 19, fontFamily: F.display, textAlign: 'center', flexShrink: 1 },
+  buttonText: { fontSize: 20, fontFamily: F.display, textAlign: 'center', flexShrink: 1 },
   header: { flexDirection: 'row', alignItems: 'center', minHeight: 62, paddingLeft: 16, paddingRight: 84, gap: 10 },
-  back: { width: 40, height: 40, borderRadius: 20, backgroundColor: C.paper, alignItems: 'center', justifyContent: 'center', borderWidth: 3, borderColor: C.ink },
+  back: { ...edge, borderBottomWidth: 5, width: 42, height: 42, borderRadius: 10, backgroundColor: C.paper, alignItems: 'center', justifyContent: 'center' },
   backText: { fontSize: 28, color: C.ink, lineHeight: 30, fontFamily: F.display, marginTop: -4 },
-  headerText: { fontSize: 25, fontFamily: F.display, color: C.paper, flexShrink: 1 },
-  brand: { fontSize: 40, lineHeight: 52, color: C.marigold, textShadowColor: C.ink, textShadowOffset: { width: 0, height: 4 }, textShadowRadius: 0 },
+  headerText: { fontSize: 26, fontFamily: F.display, flexShrink: 1, ...shout },
   body: { padding: 16, paddingTop: 4, gap: 14, width: '100%', maxWidth: 560, alignSelf: 'center' },
-  footer: { padding: 14, gap: 10, backgroundColor: C.night, width: '100%', maxWidth: 560, alignSelf: 'center', borderTopLeftRadius: 24, borderTopRightRadius: 24 },
-  card: { ...edge, backgroundColor: C.paper, borderRadius: 22, padding: 16, gap: 10 },
-  h: { fontSize: 20, fontFamily: F.display, color: C.ink },
-  p: { fontSize: 17, fontFamily: F.text, color: C.ink, lineHeight: 23 },
-  muted: { fontSize: 15, lineHeight: 20 },
-  note: { borderRadius: 16, paddingHorizontal: 14, paddingVertical: 10, borderWidth: 3, borderColor: C.ink },
-  noteText: { color: C.ink, fontSize: 16, fontFamily: F.text, lineHeight: 21 },
-  chip: { flexDirection: 'row', alignItems: 'center', gap: 6, borderRadius: 99, paddingHorizontal: 11, paddingVertical: 4, borderWidth: 2, borderColor: C.ink },
-  chipText: { fontSize: 15, fontFamily: F.text, lineHeight: 20 },
+  footer: { padding: 14, gap: 10, backgroundColor: C.night, width: '100%', maxWidth: 560, alignSelf: 'center', borderTopWidth: 3, borderColor: C.ink },
+  card: { ...edge, backgroundColor: C.paper, borderRadius: 14, padding: 16, gap: 10 },
+  h: { fontSize: 21, fontFamily: F.display, color: C.ink },
+  p: { fontSize: 16, color: C.ink, lineHeight: 22 },
+  muted: { fontSize: 14, lineHeight: 19 },
+  note: { borderRadius: 10, paddingHorizontal: 14, paddingVertical: 10, borderWidth: 3, borderColor: C.ink },
+  noteText: { color: C.ink, fontSize: 15, fontWeight: '600', lineHeight: 20 },
+  chip: { flexDirection: 'row', alignItems: 'center', gap: 6, borderRadius: 8, paddingHorizontal: 10, paddingVertical: 3, borderWidth: 2, borderColor: C.ink },
+  chipText: { fontSize: 15, fontFamily: F.display, lineHeight: 20 },
   row: { flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 50 },
-  rowLabel: { flex: 1, fontSize: 18, color: C.ink, fontFamily: F.text },
-  step: { ...edge, borderBottomWidth: 5, width: 46, height: 46, borderRadius: 23, backgroundColor: C.marigold, alignItems: 'center', justifyContent: 'center' },
+  rowLabel: { flex: 1, fontSize: 17, color: C.ink, fontWeight: '600' },
+  step: { ...edge, borderBottomWidth: 5, width: 46, height: 46, borderRadius: 10, backgroundColor: C.marigold, alignItems: 'center', justifyContent: 'center' },
   stepText: { fontSize: 26, fontFamily: F.display, color: C.ink, lineHeight: 30 },
   value: { minWidth: 74, textAlign: 'center', fontSize: 20, fontFamily: F.display, color: C.ink },
-  choice: { flexDirection: 'row', borderWidth: 3, borderColor: C.ink, borderRadius: 18, padding: 4, gap: 4, backgroundColor: C.card },
-  option: { flex: 1, minHeight: 46, borderRadius: 11, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 6 },
+  choice: { flexDirection: 'row', borderWidth: 3, borderColor: C.ink, borderRadius: 12, padding: 4, gap: 4, backgroundColor: C.card },
+  option: { flex: 1, minHeight: 46, borderRadius: 7, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 6 },
   chosen: { backgroundColor: C.marigold },
   optionText: { fontFamily: F.display, color: C.ink, fontSize: 16, textAlign: 'center' },
-  scrim: { backgroundColor: 'rgba(20,12,62,0.62)' },
-  sheet: { backgroundColor: C.paper, borderTopLeftRadius: 30, borderTopRightRadius: 30, borderTopWidth: 4, borderColor: C.ink, padding: 18, maxHeight: '85%', width: '100%', maxWidth: 560, alignSelf: 'center' },
-  input: { minWidth: 0, minHeight: 58, borderWidth: 3, borderColor: C.ink, borderRadius: 18, paddingHorizontal: 16, fontSize: 21, fontFamily: F.text, color: C.ink, backgroundColor: C.card },
+  scrim: { backgroundColor: 'rgba(2,12,40,0.68)' },
+  sheet: { backgroundColor: C.paper, borderTopLeftRadius: 18, borderTopRightRadius: 18, borderTopWidth: 4, borderColor: C.ink, padding: 18, maxHeight: '85%', width: '100%', maxWidth: 560, alignSelf: 'center' },
+  input: { minWidth: 0, minHeight: 58, borderWidth: 3, borderColor: C.ink, borderRadius: 12, paddingHorizontal: 14, fontSize: 20, fontWeight: '600', color: C.ink, backgroundColor: C.card },
 });

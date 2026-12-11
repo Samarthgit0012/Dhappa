@@ -94,9 +94,9 @@ export function Sos({
 
 const x = StyleSheet.create({
   button: {
-    position: 'absolute', right: 12, width: 60, height: 46, borderRadius: 16, backgroundColor: C.hunter,
+    position: 'absolute', right: 12, width: 60, height: 46, borderRadius: 10, backgroundColor: C.hunter,
     alignItems: 'center', justifyContent: 'center', zIndex: 1000, borderWidth: 3, borderColor: '#fff',
-    boxShadow: '0px 0px 0px 2px #1C1147',
+    boxShadow: '0px 0px 0px 2px #000',
   },
   text: { color: '#fff', fontFamily: F.display, fontSize: 17, letterSpacing: 1 },
 });

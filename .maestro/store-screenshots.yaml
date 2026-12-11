@@ -36,19 +36,19 @@ appId: io.github.samarthgit0012.dhappa
 - takeScreenshot: 4-the-hunt
 - tapOn: "I tagged someone"
 - extendedWaitUntil:
-    visible: "Kabir.*"
+    visible: "Luna.*"
     timeout: 10000
 - takeScreenshot: 5-tagging
-- tapOn: "Kabir \\(computer\\)"
+- tapOn: "Luna \\(computer\\)"
 - tapOn: "Yes, I tagged.*"
 - extendedWaitUntil:
-    visible: "Dhappa!.*"
+    visible: "Gotcha!.*"
     timeout: 20000
 - extendedWaitUntil:
     visible: "I tagged someone"
     timeout: 20000
 - tapOn: "I tagged someone"
-- tapOn: "Meera \\(computer\\)"
+- tapOn: "Pip \\(computer\\)"
 - tapOn: "Yes, I tagged.*"
 - extendedWaitUntil:
     visible: "Hunters win"

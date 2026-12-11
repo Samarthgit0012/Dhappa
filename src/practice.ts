@@ -14,12 +14,12 @@ const FUZZ_M = 30;
 const RADIUS_M = 150;
 const CONFIRM_MS = 3_000;
 const NO_GPS_MS = 10_000;
-const FALLBACK: LatLng = [28.5933, 77.2197]; // used when the phone gives no location
+const FALLBACK: LatLng = [40.7812, -73.9665]; // used when the phone gives no location
 
 const BOTS = [
-  { id: 'kabir', name: 'Kabir (computer)', role: 'hider', dist: 85, angle: 0.8 },
-  { id: 'meera', name: 'Meera (computer)', role: 'hider', dist: 110, angle: 3.6 },
-  { id: 'zoya', name: 'Zoya (computer)', role: 'hunter', dist: 45, angle: 2.2 },
+  { id: 'luna', name: 'Luna (computer)', role: 'hider', dist: 85, angle: 0.8 },
+  { id: 'pip', name: 'Pip (computer)', role: 'hider', dist: 110, angle: 3.6 },
+  { id: 'leo', name: 'Leo (computer)', role: 'hunter', dist: 45, angle: 2.2 },
 ] as const;
 
 type Claim = { claim_id: string; hider_id: string; status: 'pending' | 'confirmed' | 'expired'; created_at: number; resolved_at: number | null };
@@ -41,7 +41,10 @@ type State = {
 
 let state: State | null = null;
 
-export function start(): void {
+let myName = 'You';
+
+export function start(name = ''): void {
+  myName = name.trim() || 'You';
   state = {
     startedAt: null, centre: null, located: false, caught: {}, claim: null, pings: [], nextPing: 0,
     events: [], tracks: {}, trackedAt: 0, sos: false, outsideSince: null, ended: null,
@@ -128,7 +131,7 @@ function view(s: State, now: number): View {
   const base = { is_host: false, wants_hunt: false, ready: true, online: true, sos: false };
   const players: Player[] = [
     {
-      ...base, id: 'you', name: 'You', role: 'hunter', start_role: 'hunter', state: 'active', is_host: true,
+      ...base, id: 'you', name: myName, role: 'hunter', start_role: 'hunter', state: 'active', is_host: true,
       sos: s.sos, caught_at: null, tags: Object.keys(s.caught).length,
     },
     ...BOTS.map((b): Player => ({

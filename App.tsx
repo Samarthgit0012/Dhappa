@@ -1,5 +1,4 @@
-import { Baloo2_600SemiBold } from '@expo-google-fonts/baloo-2/600SemiBold';
-import { Baloo2_800ExtraBold } from '@expo-google-fonts/baloo-2/800ExtraBold';
+import { LilitaOne_400Regular } from '@expo-google-fonts/lilita-one/400Regular';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useFonts } from 'expo-font';
 import { StatusBar } from 'expo-status-bar';
@@ -7,7 +6,7 @@ import { Component, useCallback, useEffect, useRef, useState, type ReactNode } f
 import { Platform, View as Box } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { api, ensureSignedIn, hasSession } from './src/api';
-import { Bush } from './src/art';
+import { Avatar, Backdrop } from './src/art';
 import { alarm } from './src/device/buzz';
 import { keepScreenOn } from './src/device/keepAwake';
 import { useGame, useLocation } from './src/hooks';
@@ -27,10 +26,10 @@ const urlCode =
     ? (new URLSearchParams(window.location.search).get('code') ?? '').toUpperCase().slice(0, 6)
     : '';
 
-/** Someone peeking while the app gets ready. */
+/** A face to look at while the app gets ready. */
 const Waiting = ({ text }: { text: string }) => (
   <Box style={{ alignItems: 'center', gap: 14, paddingTop: 80 }}>
-    <Bush width={220} />
+    <Avatar name="" size={150} />
     <P>{text}</P>
   </Box>
 );
@@ -118,7 +117,7 @@ function Dhappa() {
     });
 
   const startPractice = () => {
-    practice.start();
+    practice.start(name);
     setMessage('');
     setGameId(practice.PRACTICE_ID);
   };
@@ -189,11 +188,11 @@ function Dhappa() {
   }
 
   return (
-    <Box style={{ flex: 1, backgroundColor: C.sky }}>
+    <Backdrop>
       <StatusBar style="light" />
       {screen}
       <Sos view={view} fix={gps.fix} onChanged={refresh} onLeft={goHome} onOpenChange={setSosOpen} />
-    </Box>
+    </Backdrop>
   );
 }
 
@@ -219,7 +218,7 @@ class Guard extends Component<{ children: ReactNode }, { failed: number; broken:
 
 export default function App() {
   // If the font is slow or cannot load, carry on with the phone's own rather than leave a blank screen.
-  const [loaded, failed] = useFonts({ Baloo2_600SemiBold, Baloo2_800ExtraBold });
+  const [loaded, failed] = useFonts({ LilitaOne_400Regular });
   const [late, setLate] = useState(false);
   useEffect(() => {
     const t = setTimeout(() => setLate(true), 4000);

@@ -4,7 +4,7 @@
     "slug": "dhappa",
     "version": "1.0.0",
     "orientation": "portrait",
-    "backgroundColor": "#2B1E73",
+    "backgroundColor": "#1B63D8",
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "light",
     "ios": {
@@ -62,7 +62,7 @@
     "android": {
       "package": "io.github.samarthgit0012.dhappa",
       "adaptiveIcon": {
-        "backgroundColor": "#2B1E73",
+        "backgroundColor": "#1B63D8",
         "foregroundImage": "./assets/android-icon-foreground.png",
         "backgroundImage": "./assets/android-icon-background.png",
         "monochromeImage": "./assets/android-icon-monochrome.png"
@@ -95,7 +95,7 @@
         "expo-splash-screen",
         {
           "image": "./assets/splash-icon.png",
-          "backgroundColor": "#2B1E73",
+          "backgroundColor": "#1B63D8",
           "imageWidth": 220
         }
       ]

@@ -28,22 +28,22 @@ test('head start, pings, two tags, hunters win, replay', async () => {
   assert.equal(v.game.status, 'running');
   assert.deepEqual(v.game.zone.center, HOME);
   assert.equal(v.pings.length, 0);
-  await assert.rejects(practice.claimTag('kabir'), { code: 'NOT_HUNTING' });
+  await assert.rejects(practice.claimTag('luna'), { code: 'NOT_HUNTING' });
 
   v = await after(16);
-  assert.deepEqual(v.pings.map((p) => p.id).sort(), ['kabir', 'meera']);
+  assert.deepEqual(v.pings.map((p) => p.id).sort(), ['luna', 'pip']);
   for (const p of v.pings) assert.ok(distanceM(HOME, [p.lat, p.lng]) < 150);
   assert.equal(v.positions.length, 1, 'only the computer hunter is shown exactly');
 
-  await assert.rejects(practice.claimTag('zoya'), { code: 'BAD_HIDER' });
-  await practice.claimTag('kabir');
-  await assert.rejects(practice.claimTag('meera'), { code: 'TAG_PENDING' });
+  await assert.rejects(practice.claimTag('leo'), { code: 'BAD_HIDER' });
+  await practice.claimTag('luna');
+  await assert.rejects(practice.claimTag('pip'), { code: 'TAG_PENDING' });
   v = await after(4);
   assert.equal(v.outgoing_tag.status, 'confirmed');
-  assert.equal(v.players.find((p) => p.id === 'kabir').state, 'tagged');
-  assert.deepEqual(v.pings.map((p) => p.id), ['meera']);
+  assert.equal(v.players.find((p) => p.id === 'luna').state, 'tagged');
+  assert.deepEqual(v.pings.map((p) => p.id), ['pip']);
 
-  await practice.claimTag('meera');
+  await practice.claimTag('pip');
   v = await after(4);
   assert.equal(v.game.status, 'ended');
   assert.equal(v.game.winner, 'hunters');
@@ -51,7 +51,7 @@ test('head start, pings, two tags, hunters win, replay', async () => {
 
   const replay = await practice.replay();
   assert.ok(replay.tracks.you.length >= 2);
-  assert.ok(replay.tracks.zoya.length >= 2);
+  assert.ok(replay.tracks.leo.length >= 2);
   assert.equal(replay.events.filter((e) => e.kind === 'tag').length, 2);
 });
 
@@ -66,7 +66,7 @@ test('warns outside the zone and blocks tagging there', async () => {
   await begin();
   const v = await after(20, fix(400));
   assert.ok(v.me.outside_since);
-  await assert.rejects(practice.claimTag('kabir'), { code: 'YOU_ARE_OUTSIDE' });
+  await assert.rejects(practice.claimTag('luna'), { code: 'YOU_ARE_OUTSIDE' });
   assert.equal((await after(4)).me.outside_since, null);
 });
 

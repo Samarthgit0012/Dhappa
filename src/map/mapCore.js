@@ -2,10 +2,10 @@
 // (inlined into a WebView by scripts/build-map-html.mjs). Plain ES2019, no imports.
 // Items are updated in place by id, so frequent position updates stay smooth.
 
-export function createMap(L, el, emit) {
+export function createMap(L, el, emit, avatars = {}) {
   const map = L.map(el, { zoomControl: false, attributionControl: true, preferCanvas: true });
   map.attributionControl.setPrefix(false);
-  map.setView([28.6139, 77.209], 15); // Delhi, until we know better
+  map.setView([20, 0], 2); // the whole world, until we know better
   L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
     maxZoom: 19,
     attribution: '© OpenStreetMap contributors',
@@ -18,9 +18,8 @@ export function createMap(L, el, emit) {
   let state = {};
 
   const esc = (s) => String(s).replace(/[&<>"']/g, (c) => '&#' + c.charCodeAt(0) + ';');
-  // Little faces inside the pins: hiders and hunters are told apart by shape and picture, not colour alone.
-  const eyes = '<s></s><s></s>';
-  const FACES = { hunter: eyes, hider: eyes, ping: '?', sos: '!' };
+  // Pins carry the player's animal. Hunters are square and hiders round, so colour is not the only clue.
+  const BADGE = { ping: '?', sos: '!' };
 
   map.on('click', (e) => emit({ type: 'tap', lat: e.latlng.lat, lng: e.latlng.lng }));
   map.on('dragstart', () => emit({ type: 'drag' }));
@@ -41,20 +40,20 @@ export function createMap(L, el, emit) {
     zoneKey = key;
     zoneLayer.clearLayers();
     const edge = (shape) => {
-      L.polygon(shape, { color: '#1C1147', weight: 9, fill: false, interactive: false }).addTo(zoneLayer);
-      L.polygon(shape, { color: '#FFC22B', weight: 5, fill: false, dashArray: '14 9', interactive: false }).addTo(zoneLayer);
+      L.polygon(shape, { color: '#000', weight: 9, fill: false, interactive: false }).addTo(zoneLayer);
+      L.polygon(shape, { color: '#FFC800', weight: 5, fill: false, dashArray: '14 9', interactive: false }).addTo(zoneLayer);
     };
     if (zone) {
       const ring = outline(zone);
       const world = [[85, -179], [85, 179], [-85, 179], [-85, -179]];
-      L.polygon([world, ring], { stroke: false, fillColor: '#2B1E73', fillOpacity: 0.42, interactive: false }).addTo(zoneLayer);
+      L.polygon([world, ring], { stroke: false, fillColor: '#0C2F78', fillOpacity: 0.42, interactive: false }).addTo(zoneLayer);
       edge(ring);
     }
     if (draft && draft.length) {
       // Once the corners make a zone, its own edge is drawn; a second line on top only muddies it.
-      if (draft.length > 1 && !zone) L.polyline(draft, { color: '#1C1147', weight: 4, dashArray: '8 6', interactive: false }).addTo(zoneLayer);
+      if (draft.length > 1 && !zone) L.polyline(draft, { color: '#000', weight: 4, dashArray: '8 6', interactive: false }).addTo(zoneLayer);
       draft.forEach((p) =>
-        L.circleMarker(p, { radius: 8, color: '#1C1147', weight: 3, fillColor: '#FFC22B', fillOpacity: 1, interactive: false }).addTo(zoneLayer));
+        L.circleMarker(p, { radius: 8, color: '#000', weight: 3, fillColor: '#FFC800', fillOpacity: 1, interactive: false }).addTo(zoneLayer));
     }
   }
 
@@ -100,7 +99,9 @@ export function createMap(L, el, emit) {
         (i) => {
           i.layer.setLatLng([m.lat, m.lng]);
           i.layer.setZIndexOffset(m.kind === 'sos' ? 2000 : m.kind === 'me' ? 1000 : 0);
-          const dot = m.kind === 'label' ? '' : '<i class="dot ' + esc(m.kind) + '" style="background:' + esc(m.color) + '">' + (FACES[m.kind] || '') + '</i>';
+          const face = m.avatar && avatars[m.avatar] ? '<img alt="" src="' + avatars[m.avatar] + '">' : '';
+          const badge = BADGE[m.kind] ? '<em>' + BADGE[m.kind] + '</em>' : '';
+          const dot = m.kind === 'label' ? '' : '<i class="dot ' + esc(m.kind) + (face ? ' faced' : '') + '" style="--side:' + esc(m.color) + '">' + face + badge + '</i>';
           const text = m.label ? '<b class="tag">' + esc(m.label) + '</b>' : '';
           const html = '<div class="pin">' + dot + text + '</div>';
           if (html !== i.html) {
@@ -144,16 +145,13 @@ html,body,#map{height:100%;margin:0;padding:0}
 .leaflet-control-attribution{font-size:10px;background:rgba(255,255,255,.7)}
 .pinwrap{border:0;background:none}
 .pin{position:absolute;left:0;top:0;pointer-events:none}
-.dot{position:absolute;box-sizing:border-box;display:flex;align-items:center;justify-content:center;gap:2px;font:900 17px system-ui,sans-serif;font-style:normal;color:#fff;border:3px solid #1C1147;box-shadow:0 0 0 2px #fff,0 4px 6px rgba(28,17,71,.45)}
-.dot s{display:block;width:6px;height:8px;border-radius:50%;background:radial-gradient(circle at 55% 60%,#1C1147 0 2px,#fff 2.4px)}
-.dot.me{left:-12px;top:-12px;width:24px;height:24px;border-radius:50%;animation:me 1.8s infinite}
-.dot.hunter{left:-15px;top:-15px;width:30px;height:30px;border-radius:10px}
-.dot.hider{left:-15px;top:-15px;width:30px;height:30px;border-radius:50%}
-.dot.ping{left:-17px;top:-17px;width:34px;height:34px;border-radius:50%;animation:ping 1.6s infinite}
-.dot.sos{left:-18px;top:-18px;width:36px;height:36px;border-radius:50%;animation:sos 1s infinite}
-@keyframes me{0%{box-shadow:0 0 0 2px #fff,0 0 0 2px rgba(37,99,235,.7)}100%{box-shadow:0 0 0 2px #fff,0 0 0 20px rgba(37,99,235,0)}}
-@keyframes ping{0%{box-shadow:0 0 0 2px #fff,0 0 0 2px rgba(12,127,91,.8)}100%{box-shadow:0 0 0 2px #fff,0 0 0 26px rgba(12,127,91,0)}}
-@keyframes sos{0%{box-shadow:0 0 0 2px #fff,0 0 0 2px rgba(217,58,52,.9)}100%{box-shadow:0 0 0 2px #fff,0 0 0 30px rgba(217,58,52,0)}}
-@media (prefers-reduced-motion:reduce){.dot{animation:none!important}}
-.tag{position:absolute;left:0;top:18px;transform:translateX(-50%);white-space:nowrap;background:#FFF5DC;color:#1C1147;border:2px solid #1C1147;border-radius:99px;padding:1px 8px;font-weight:800;font-size:12px}
+.dot{position:absolute;box-sizing:border-box;display:flex;align-items:center;justify-content:center;left:-12px;top:-12px;width:24px;height:24px;border-radius:50%;background:var(--side);border:3px solid #fff;box-shadow:0 0 0 2px #000,0 4px 6px rgba(0,0,0,.35);font-style:normal}
+.dot.faced{left:-19px;top:-19px;width:38px;height:38px;background:#fff;border:4px solid var(--side)}
+.dot img{width:100%;height:100%;object-fit:contain}
+.dot em{position:absolute;right:-9px;top:-9px;width:18px;height:18px;border-radius:50%;background:#FFC800;border:2px solid #000;font:900 12px/18px system-ui,sans-serif;font-style:normal;text-align:center;color:#000}
+.dot.hunter{border-radius:11px}
+.dot.ping img{opacity:.55}
+.dot.sos{box-shadow:0 0 0 2px #000,0 0 0 9px rgba(232,53,44,.55)}
+.dot.sos em{background:#E8352C;color:#fff}
+.tag{position:absolute;left:0;top:22px;transform:translateX(-50%);white-space:nowrap;background:#fff;color:#000;border:2px solid #000;border-radius:6px;padding:0 6px;font-weight:800;font-size:12px}
 `;

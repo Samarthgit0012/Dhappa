@@ -2,6 +2,7 @@ import L from 'leaflet';
 import { useEffect, useRef, type ComponentRef } from 'react';
 import { View } from 'react-native';
 import { leafletCss } from './generated';
+import { AVATARS } from './avatars';
 import { createMap, mapCss } from './mapCore';
 import type { MapProps } from './types';
 
@@ -29,7 +30,7 @@ export default function GameMap({ state, onTap, onDrag }: MapProps) {
     const map = createMap(L, inner, (m: { type: string; lat: number; lng: number }) => {
       if (m.type === 'tap') handlers.current.onTap?.([m.lat, m.lng]);
       if (m.type === 'drag') handlers.current.onDrag?.();
-    });
+    }, AVATARS);
     controller.current = map;
     const observer = new ResizeObserver(() => map.resize());
     observer.observe(inner);

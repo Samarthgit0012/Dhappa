@@ -7,6 +7,8 @@ export type MapMarker = {
   color: string;
   kind: 'me' | 'hunter' | 'hider' | 'ping' | 'sos' | 'label';
   label?: string;
+  /** Animal to draw in the pin. */
+  avatar?: string;
 };
 export type MapCircle = { id: string; lat: number; lng: number; r: number; color: string; dashed?: boolean };
 export type MapTrail = { id: string; points: LatLng[]; color: string };

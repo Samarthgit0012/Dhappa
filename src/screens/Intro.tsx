@@ -1,10 +1,10 @@
 // Age check, home, how to play, and privacy.
 import { useState, type ReactNode } from 'react';
-import { Linking, Platform, Text, TextInput, View } from 'react-native';
+import { Linking, Platform, StyleSheet, Text, TextInput, View } from 'react-native';
 import { api } from '../api';
-import { Bush, Icon, Mascot, ParkScene } from '../art';
+import { Avatar, Icon, Logo } from '../art';
 import { POLICY_PUBLISHED, WEB_URL } from '../config';
-import { Button, C, Card, F, H, Note, P, Page, s } from '../ui';
+import { Button, C, Card, F, H, Note, P, Page, s, shout } from '../ui';
 
 export function AgeGate({ blocked, onResult }: { blocked: boolean; onResult: (adult: boolean) => void }) {
   const [month, setMonth] = useState('');
@@ -23,15 +23,19 @@ export function AgeGate({ blocked, onResult }: { blocked: boolean; onResult: (ad
 
   if (blocked) {
     return (
-      <Page title="Dhappa" brand>
+      <Page head={<View />}>
+        <Logo width={290} />
         <Note tone="danger">Dhappa is only for people aged 18 and over.</Note>
       </Page>
     );
   }
   return (
-    <Page title="Dhappa" brand>
-      <View style={{ alignItems: 'center', marginTop: 12, marginBottom: -20, zIndex: 1 }}>
-        <Bush width={220} />
+    <Page head={<View />}>
+      <Logo width={290} />
+      <View style={h.crew}>
+        <Avatar name="Luna" size={92} />
+        <Avatar name="" size={128} />
+        <Avatar name="Leo" size={92} />
       </View>
       <Card>
         <H>When were you born?</H>
@@ -75,25 +79,30 @@ export function Home({
   const [code, setCode] = useState(initialCode);
   const ready = name.trim().length > 0 && !busy;
   return (
-    <Page title="Dhappa" brand>
-      <ParkScene />
-      <Text style={{ fontSize: 22, lineHeight: 28, fontFamily: F.display, color: C.paper, textAlign: 'center' }}>
-        Hide and seek, the size of a park.
-      </Text>
-      {!!message && <Note>{message}</Note>}
-      <TextInput style={s.input} placeholder="Your name" placeholderTextColor={C.muted} accessibilityLabel="Your name"
-        maxLength={20} value={name} onChangeText={onName} autoCorrect={false} />
-      <Button big icon="play" label={busy ? 'Connecting…' : 'Create a game'} onPress={onCreate} disabled={!ready} />
-      <Card>
-        <H>Join your friends</H>
-        <View style={{ flexDirection: 'row', gap: 10 }}>
-          <TextInput style={[s.input, { flex: 1, letterSpacing: 5, textAlign: 'center', fontFamily: F.display }]} placeholder="CODE"
-            placeholderTextColor="#B9AD84" accessibilityLabel="Room code" autoCapitalize="characters" autoCorrect={false}
-            maxLength={6} value={code} onChangeText={(t) => setCode(t.toUpperCase().replace(/[^A-Z0-9]/g, ''))} />
-          <Button label="Join" kind="dark" style={{ width: 96 }} onPress={() => onJoin(code)} disabled={!ready || code.length !== 6} />
+    <Page
+      head={
+        <View style={h.player}>
+          <Avatar name={name} size={40} />
+          <TextInput style={h.name} placeholder="Your name" placeholderTextColor={C.muted} accessibilityLabel="Your name"
+            maxLength={20} value={name} onChangeText={onName} autoCorrect={false} />
         </View>
-      </Card>
-      <Button kind="hider" icon="bolt" label="Practice alone (computer players)" onPress={onPractice} />
+      }
+    >
+      <Logo width={270} />
+      <View style={{ alignItems: 'center' }}>
+        <View style={h.floor} />
+        <Avatar name={name} size={156} />
+      </View>
+      <Text style={[h.tagline, shout]}>{name.trim() ? 'This is you in the game' : 'Type your name to get your animal'}</Text>
+      {!!message && <Note>{message}</Note>}
+      <View style={{ flexDirection: 'row', gap: 10 }}>
+        <TextInput style={[s.input, h.code]} placeholder="CODE" placeholderTextColor="#8D97B3" accessibilityLabel="Room code"
+          autoCapitalize="characters" autoCorrect={false} maxLength={6} value={code}
+          onChangeText={(t) => setCode(t.toUpperCase().replace(/[^A-Z0-9]/g, ''))} />
+        <Button label="Join" kind="dark" style={{ width: 112 }} onPress={() => onJoin(code)} disabled={!ready || code.length !== 6} />
+      </View>
+      <Button small kind="hider" icon="bot" label="Practice alone (computer players)" onPress={onPractice} />
+      <Button big icon="play" label={busy ? 'Connecting…' : 'Create a game'} onPress={onCreate} disabled={!ready} />
       <View style={{ flexDirection: 'row', gap: 10 }}>
         <Button small kind="plain" label="How to play" onPress={onHowTo} style={{ flex: 1 }} />
         <Button small kind="plain" label="Privacy & my data" onPress={onPrivacy} style={{ flex: 1 }} />
@@ -104,6 +113,15 @@ export function Home({
     </Page>
   );
 }
+
+const h = StyleSheet.create({
+  crew: { flexDirection: 'row', justifyContent: 'center', alignItems: 'flex-end', gap: 6 },
+  player: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: 6, backgroundColor: C.night, borderWidth: 3, borderColor: C.ink, borderRadius: 12, paddingLeft: 4, paddingRight: 4, paddingVertical: 3 },
+  name: { flex: 1, minWidth: 0, height: 40, borderRadius: 7, backgroundColor: '#fff', paddingHorizontal: 10, fontSize: 18, fontWeight: '700', color: C.ink },
+  floor: { position: 'absolute', bottom: -4, width: 150, height: 30, borderRadius: 75, backgroundColor: 'rgba(0,20,70,0.35)' },
+  tagline: { fontSize: 18, fontFamily: F.display, textAlign: 'center' },
+  code: { flex: 1, letterSpacing: 6, textAlign: 'center', fontSize: 24, fontFamily: F.display },
+});
 
 function Lesson({ art, title, children }: { art: ReactNode; title: string; children: string }) {
   return (
@@ -120,19 +138,19 @@ function Lesson({ art, title, children }: { art: ReactNode; title: string; child
 export function HowTo({ onBack }: { onBack: () => void }) {
   return (
     <Page title="How to play" onBack={onBack}>
-      <Lesson art={<Mascot role="hider" size={56} />} title="Hiders">
+      <Lesson art={<Avatar name="Luna" side="hider" size={56} />} title="Hiders">
         Run during the head start. You always see the hunters. Stay free until time runs out and you win.
       </Lesson>
-      <Lesson art={<Mascot role="hunter" size={56} />} title="Hunters">
+      <Lesson art={<Avatar name="Leo" side="hunter" size={56} />} title="Hunters">
         Wait out the head start. At each ping you get a circle for every hider: they are somewhere inside it. Touch them, then tap “I tagged someone”.
       </Lesson>
-      <Lesson art={<Icon name="hand" size={44} />} title="Tags">
+      <Lesson art={<Icon name="grab" size={46} />} title="Tags">
         The hider confirms. If they do not answer in 2 minutes, it counts only if your phones were within 40 metres.
       </Lesson>
-      <Lesson art={<Icon name="zone" size={44} color={C.marigoldDeep} />} title="The zone">
+      <Lesson art={<Icon name="zone" size={46} color={C.marigoldDeep} />} title="The zone">
         Leave it and a 60 second countdown starts. Hiders who do not get back are out. Hunters cannot tag while outside.
       </Lesson>
-      <Lesson art={<Icon name="moon" size={44} color="#5440C0" />} title="Your phone">
+      <Lesson art={<Icon name="sleep" size={46} color={C.blue} />} title="Your phone">
         Keep Dhappa open. Use Pocket mode to black out the screen and save battery; locking the phone stops your location.
       </Lesson>
     </Page>
@@ -160,6 +178,7 @@ export function Privacy({ onBack, onDeleted }: { onBack: () => void; onDeleted: 
         <H>When it is deleted</H>
         <P>Live positions: when the game ends (an open SOS stays until cancelled, at most about an hour). Paths: 1 hour after the game. Game records and names: within 24 hours.</P>
         <P muted>Map images come from OpenStreetMap, which sees the area your map shows. No ads, no analytics.</P>
+        <P muted>Art: animals by Kenney (CC0). Icons by Lorc, Delapouite and others at game-icons.net (CC BY 3.0).</P>
       </Card>
       {POLICY_PUBLISHED && <Button kind="plain" label="Full privacy policy" onPress={() => Linking.openURL(`${WEB_URL}privacy.html`)} />}
       {!!error && <Note tone="danger">{error}</Note>}

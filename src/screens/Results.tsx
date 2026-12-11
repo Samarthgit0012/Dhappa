@@ -2,13 +2,14 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Pressable, Text, View as Box, type GestureResponderEvent } from 'react-native';
 import { api } from '../api';
-import { Bush, Confetti, Icon, Mascot, Pop } from '../art';
+import { animalFor } from '../animals';
+import { Avatar, Icon } from '../art';
 import { clock } from '../geo';
 import GameMap from '../map/GameMap';
 import type { MapState } from '../map/types';
 import { PRACTICE_ID } from '../practice';
 import type { LatLng, Player, Replay, View } from '../types';
-import { Button, C, Card, F, H, Note, P, Page } from '../ui';
+import { Button, C, Card, F, H, Note, P, Page, shout } from '../ui';
 import { describe, sosText } from './Game';
 
 const COLORS = ['#E5352E', '#00935F', '#2563EB', '#9333EA', '#EA6A00', '#0891B2', '#DB2777', '#7C4A21', '#4D7C0F', '#1E1B8F', '#A07800', '#334155'];
@@ -47,16 +48,19 @@ export function Results({
   const hiders = players.filter((p) => p.start_role === 'hider').sort((a, b) => survival(b) - survival(a));
   const hunters = players.filter((p) => p.role === 'hunter' || p.tags > 0).sort((a, b) => b.tags - a.tags);
   const winner = game.winner === 'hunters' ? 'Hunters win' : game.winner === 'hiders' ? 'Hiders win' : 'Game ended';
+  const champions =
+    game.winner === 'hunters' ? hunters : game.winner === 'hiders' ? hiders.filter((p) => !p.caught_at) : players;
 
   return (
     <Page title="Results" footer={<Button label="Back to home" onPress={onHome} />}>
-      <Card style={{ alignItems: 'center', overflow: 'hidden', backgroundColor: game.winner === 'hunters' ? C.hunter : game.winner === 'hiders' ? C.hider : '#5440C0' }}>
-        {game.winner && <Confetti height={300} />}
-        <Pop>
-          {game.winner === 'hiders' ? <Bush width={190} /> : <Mascot role={game.winner === 'hunters' ? 'hunter' : 'spectator'} size={110} />}
-        </Pop>
-        <Text style={{ color: '#fff', fontSize: 40, lineHeight: 48, fontFamily: F.display, textAlign: 'center' }}>{winner}</Text>
-        <Text style={{ color: '#fff', fontSize: 16, fontFamily: F.text, textAlign: 'center' }}>{game.end_reason ? REASON[game.end_reason] : ''}</Text>
+      <Card style={{ alignItems: 'center', backgroundColor: game.winner === 'hunters' ? C.hunter : game.winner === 'hiders' ? C.hider : C.night }}>
+        <Box style={{ flexDirection: 'row', justifyContent: 'center', alignItems: 'flex-end' }}>
+          {champions.slice(0, 5).map((p, i) => (
+            <Avatar key={p.id} name={p.name} size={i === 0 ? 108 : 68} />
+          ))}
+        </Box>
+        <Text style={[{ fontSize: 42, lineHeight: 50, fontFamily: F.display, textAlign: 'center' }, shout]}>{winner}</Text>
+        <Text style={{ color: '#fff', fontSize: 15, fontWeight: '700', textAlign: 'center' }}>{game.end_reason ? REASON[game.end_reason] : ''}</Text>
       </Card>
 
       {players.filter((p) => p.sos && p.id !== me.id).map((p) => (
@@ -119,8 +123,8 @@ export function Results({
 
 const Row = ({ left, right, role, best }: { left: string; right: string; role?: 'hunter' | 'hider'; best?: boolean }) => (
   <Box style={{ flexDirection: 'row', gap: 8, alignItems: 'center', minHeight: role ? 36 : 24 }}>
-    {role && <Mascot role={role} size={30} />}
-    <Text style={{ flexShrink: 1, color: C.ink, fontSize: 17, fontFamily: role ? F.display : F.text }}>{left}</Text>
+    {role && <Avatar name={left} side={role} size={34} />}
+    <Text style={{ flexShrink: 1, color: C.ink, fontSize: role ? 18 : 15, fontFamily: role ? F.display : F.text }}>{left}</Text>
     {best && <Icon name="trophy" size={18} color={C.marigoldDeep} />}
     <Text style={{ marginLeft: 'auto', color: C.ink, fontSize: 17, fontFamily: F.display, fontVariant: ['tabular-nums'] }}>{right}</Text>
   </Box>
@@ -154,7 +158,7 @@ function ReplayMap({ replay, players, sos }: { replay: Replay; players: Player[]
       const player = players.find((p) => p.id === id);
       trails.push({ id, color: color(id), points: seen.map((p) => [p[1], p[2]] as LatLng) });
       markers.push({
-        id, lat: last[1], lng: last[2], color: color(id), label: player?.name,
+        id, lat: last[1], lng: last[2], color: color(id), label: player?.name, avatar: animalFor(player?.name ?? ''),
         kind: player?.start_role === 'hunter' ? 'hunter' : 'hider',
       });
     }
