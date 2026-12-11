@@ -7,7 +7,7 @@ import GameMap from '../map/GameMap';
 import type { MapState } from '../map/types';
 import type { LatLng, Player, Replay, View } from '../types';
 import { Button, C, Card, H, Note, P, Page } from '../ui';
-import { describe } from './Game';
+import { describe, sosText } from './Game';
 
 const COLORS = ['#C7291F', '#0B6E5A', '#1D5FD6', '#8E44AD', '#D35400', '#16808F', '#AD1457', '#5D4037', '#33691E', '#283593', '#7A6A00', '#37474F'];
 const REASON = {
@@ -41,7 +41,7 @@ export function Results({
   };
   useEffect(load, [game.id]);
 
-  const survival = (p: Player) => Math.max(0, (p.caught_at ?? game.ended_at!) - game.hunt_starts_at!);
+  const survival = (p: Player) => Math.max(0, Math.min(p.caught_at ?? game.ended_at!, game.ends_at!) - game.hunt_starts_at!);
   const hiders = players.filter((p) => p.start_role === 'hider').sort((a, b) => survival(b) - survival(a));
   const hunters = players.filter((p) => p.role === 'hunter' || p.tags > 0).sort((a, b) => b.tags - a.tags);
   const winner = game.winner === 'hunters' ? 'Hunters win' : game.winner === 'hiders' ? 'Hiders win' : 'Game ended';
@@ -53,8 +53,8 @@ export function Results({
         <Text style={{ color: '#fff', fontSize: 15 }}>{game.end_reason ? REASON[game.end_reason] : ''}</Text>
       </Card>
 
-      {view.positions.map((p) => (
-        <Note key={p.id} tone="danger">SOS still on: {name(p.id)} needs help. Open the replay map or call them.</Note>
+      {players.filter((p) => p.sos && p.id !== me.id).map((p) => (
+        <Note key={p.id} tone="danger">{sosText(p, view.positions, null)}</Note>
       ))}
       {me.sos && (
         <>

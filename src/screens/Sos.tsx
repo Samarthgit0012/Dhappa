@@ -11,14 +11,18 @@ export function Sos({
   fix,
   onChanged,
   onLeft,
+  onOpenChange,
 }: {
   view: View | null;
   fix: Fix | null;
   onChanged: () => void;
   onLeft: () => void;
+  onOpenChange: (open: boolean) => void;
 }) {
   const insets = useSafeAreaInsets();
-  const [open, setOpen] = useState(false);
+  const [open, setOpenState] = useState(false);
+  // Opening the panel starts GPS, so a spectator's alert has a location to send.
+  const setOpen = (v: boolean) => { setOpenState(v); onOpenChange(v); };
   const [confirmLeave, setConfirmLeave] = useState(false);
   const [error, setError] = useState('');
   const close = () => { setOpen(false); setConfirmLeave(false); setError(''); };
@@ -62,7 +66,7 @@ export function Sos({
               <Button kind="dark" label="Alert my group" onPress={() => alertGroup(true)} />
               <P muted>
                 Everyone in this game will see exactly where you are until you cancel.
-                {fix ? '' : ' Your phone has no location right now, so tell them where you are.'}
+                {fix ? '' : ' Still finding your location. If it is urgent, also call someone and say where you are.'}
               </P>
             </>
           ))}

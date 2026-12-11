@@ -29,6 +29,7 @@ function Dhappa() {
   const [message, setMessage] = useState('');
   const [busy, setBusy] = useState(false);
   const [wantGps, setWantGps] = useState(false);
+  const [sosOpen, setSosOpen] = useState(false);
 
   const gps = useLocation(wantGps);
   const onGone = useCallback((m: string) => {
@@ -40,7 +41,7 @@ function Dhappa() {
 
   const status = view?.game.status;
   const playing = status === 'running' && view!.me.state === 'active' && view!.me.role !== 'spectator';
-  const needGps = !!view && (status === 'lobby' ? view.me.rules_accepted : playing || view.me.sos);
+  const needGps = !!view && (sosOpen || view.me.sos || (status === 'lobby' ? view.me.rules_accepted : playing));
   useEffect(() => setWantGps(needGps), [needGps]);
 
   const stayAwake = status === 'lobby' || status === 'running' || !!view?.me.sos;
@@ -165,7 +166,7 @@ function Dhappa() {
     <Box style={{ flex: 1, backgroundColor: C.paper }}>
       <StatusBar style="dark" />
       {screen}
-      <Sos view={view} fix={gps.fix} onChanged={refresh} onLeft={goHome} />
+      <Sos view={view} fix={gps.fix} onChanged={refresh} onLeft={goHome} onOpenChange={setSosOpen} />
     </Box>
   );
 }

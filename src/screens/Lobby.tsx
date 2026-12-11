@@ -5,6 +5,7 @@ import { Platform, Share, Text, View as Box } from 'react-native';
 import { api } from '../api';
 import { WEB_URL } from '../config';
 import GameMap from '../map/GameMap';
+import { sosText } from './Game';
 import type { Fix, Settings, View } from '../types';
 import { Button, C, Card, H, Note, P, Page } from '../ui';
 
@@ -123,6 +124,10 @@ export function Lobby({
         <Button small kind="dark" label={copied ? 'Invite copied' : 'Invite friends'} onPress={invite} />
       </Card>
 
+      {players.filter((p) => p.sos && p.id !== me.id).map((p) => (
+        <Note key={p.id} tone="danger">{sosText(p, view.positions, fix ? [fix.lat, fix.lng] : null)}</Note>
+      ))}
+      {me.sos && <Note tone="danger">Your SOS is on. Tap SOS to cancel it.</Note>}
       {!!error && <Note>{error}</Note>}
       {!!problem && <Note tone="danger">{problem}</Note>}
       {gpsDenied ? (

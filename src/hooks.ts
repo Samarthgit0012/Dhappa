@@ -82,7 +82,7 @@ export function useGame(gameId: string | null, fixRef: { current: Fix | null }, 
     let busy = false;
     let again = false;
     let status: keyof typeof SYNC_MS = 'lobby';
-    let sos = false;
+    let share = false; // send my location only while playing, or while my SOS is on
 
     const run = async () => {
       if (!alive) return;
@@ -94,12 +94,12 @@ export function useGame(gameId: string | null, fixRef: { current: Fix | null }, 
       clearTimeout(timer);
       try {
         const sent = Date.now();
-        const fix = status === 'lobby' && !sos ? null : fixRef.current; // the lobby sends no location
+        const fix = share ? fixRef.current : null;
         const next = await api.sync(gameId, fix);
         if (!alive) return;
         offset.current = next.server_now - (sent + Date.now()) / 2;
         status = next.game.status;
-        sos = next.me.sos;
+        share = next.me.sos || (status === 'running' && next.me.state === 'active' && next.me.role !== 'spectator');
         setView(next);
         setSyncedAt(Date.now());
         setError(null);

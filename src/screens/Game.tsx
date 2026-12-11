@@ -30,6 +30,13 @@ export function describe(e: GameEvent, name: (id: string | null) => string): str
   }
 }
 
+export function sosText(p: Player, positions: View['positions'], here: [number, number] | null): string {
+  const at = positions.find((x) => x.id === p.id);
+  if (!at) return `SOS: ${p.name} needs help. Their location is not available yet: call them.`;
+  const away = here ? `, ${Math.round(distanceM(here, [at.lat, at.lng]))} m away` : '';
+  return `SOS: ${p.name} needs help${away}. Stop and go to them.`;
+}
+
 export function Game({
   view,
   fix,
@@ -80,7 +87,7 @@ export function Game({
   const outsideSince = me.outside_since ?? localOutside.current;
   const zoneLeft = outsideSince ? Math.max(0, ZONE_GRACE_S * 1000 - (now - outsideSince)) : 0;
 
-  const sosOthers = view.positions.filter((p) => byId.get(p.id)?.sos);
+  const sosOthers = players.filter((p) => p.sos && p.id !== me.id);
   const stale = syncedAt > 0 && Date.now() - syncedAt > 14000;
   const pingStamp = view.pings.reduce((m, p) => Math.max(m, p.taken_at), 0);
 
@@ -96,7 +103,7 @@ export function Game({
   useEffect(() => {
     if (!lastEvent || lastEvent.id <= seenEvent.current) return;
     seenEvent.current = lastEvent.id;
-    const text = describe(lastEvent, name);
+    const text = lastEvent.kind === 'tag' && lastEvent.other_id === me.id ? null : describe(lastEvent, name);
     if (!text) return;
     setToast(text);
     const t = setTimeout(() => setToast(''), 6000);
@@ -123,7 +130,7 @@ export function Game({
     ],
     markers: [
       ...view.pings.map((p) => ({
-        id: `l${p.id}`, lat: p.lat, lng: p.lng, color: C.hider, kind: 'label' as const,
+        id: `l${p.id}`, lat: p.id === me.id ? p.lat - p.r / 111320 : p.lat, lng: p.lng, color: C.hider, kind: 'label' as const,
         label: p.id === me.id ? `Hunters saw you here` : `${name(p.id)} · ${ago(now - p.fix_at)}`,
       })),
       ...view.positions.map((p) => {
@@ -177,9 +184,7 @@ export function Game({
             </Note>
           )}
           {sosOthers.map((p) => (
-            <Note key={p.id} tone="danger">
-              SOS: {name(p.id)} needs help{here ? `, ${Math.round(distanceM(here, [p.lat, p.lng]))} m away` : ''}. Stop and go to them.
-            </Note>
+            <Note key={p.id} tone="danger">{sosText(p, view.positions, here)}</Note>
           ))}
           {me.sos && (
             <>
