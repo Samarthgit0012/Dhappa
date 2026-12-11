@@ -196,5 +196,5 @@ export const s = StyleSheet.create({
   optionText: { fontWeight: '800', color: C.ink, fontSize: 14, textAlign: 'center' },
   scrim: { backgroundColor: 'rgba(10,20,14,0.55)' },
   sheet: { backgroundColor: C.paper, borderTopLeftRadius: 22, borderTopRightRadius: 22, padding: 16, maxHeight: '85%', width: '100%', maxWidth: 560, alignSelf: 'center' },
-  input: { minHeight: 52, borderWidth: 2, borderColor: C.ink, borderRadius: 12, paddingHorizontal: 14, fontSize: 18, color: C.ink, backgroundColor: C.card },
+  input: { minWidth: 0, minHeight: 52, borderWidth: 2, borderColor: C.ink, borderRadius: 12, paddingHorizontal: 14, fontSize: 18, color: C.ink, backgroundColor: C.card },
 });

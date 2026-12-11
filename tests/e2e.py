@@ -40,6 +40,9 @@ def phone(browser, name, pos):
     page.goto(APP)
     page.get_by_label("Birth month").fill("3")
     page.get_by_label("Birth year").fill("1998")
+    for field in ("Birth month", "Birth year"):
+        box = page.get_by_label(field).bounding_box()
+        assert box["x"] + box["width"] <= page.viewport_size["width"], f"{field} runs off the screen: {box}"
     page.get_by_role("button", name="Continue").click()
     page.get_by_label("Your name").fill(name)
     return ctx, page

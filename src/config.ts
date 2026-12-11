@@ -9,3 +9,5 @@ export const WEB_URL = process.env.EXPO_PUBLIC_WEB_URL || 'https://samarthgit001
 
 export const SYNC_MS = { lobby: 3000, running: 4000, ended: 8000 } as const;
 export const ZONE_GRACE_S = 60;
+// The policy page is only published once it names a contact (see README), so the app only links to it then.
+export const POLICY_PUBLISHED = false;

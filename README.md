@@ -9,7 +9,7 @@ Real-life hide and seek for adults, with live maps. Hiders see hunters; hunters 
 
 The app contains only the Supabase *publishable* key, which is meant to be public. Never commit a secret key.
 
-3. Put the contact name and email in `public/privacy.html` and `public/support.html` (the `[[CONTACT_...]]` marks). The web job leaves those pages out until you do.
+3. Put the contact name and email in `public/privacy.html` and `public/support.html` (the `[[CONTACT_...]]` marks). The web job leaves those pages out until you do. Then set `POLICY_PUBLISHED = true` in `src/config.ts` so the app links to the policy.
 
 ## iPhone
 
