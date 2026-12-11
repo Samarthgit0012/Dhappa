@@ -1,9 +1,10 @@
 // The live game.
 import { useEffect, useRef, useState } from 'react';
-import { Pressable, StyleSheet, Text, Vibration, View as Box } from 'react-native';
+import { Pressable, StyleSheet, Text, View as Box } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { api } from '../api';
 import { ZONE_GRACE_S } from '../config';
+import { alarm, buzz } from '../device/buzz';
 import { clock, distanceM, isOutside, outsideM } from '../geo';
 import { useNow } from '../hooks';
 import GameMap from '../map/GameMap';
@@ -16,7 +17,6 @@ const ROLE = {
   hider: { label: 'HIDER', color: C.hider },
   spectator: { label: 'WATCHING', color: C.spectator },
 };
-const buzz = (pattern: number | number[]) => Vibration.vibrate(pattern);
 const ago = (ms: number) => (ms < 60000 ? `${Math.max(0, Math.round(ms / 1000))}s ago` : `${Math.round(ms / 60000)}m ago`);
 
 export function describe(e: GameEvent, name: (id: string | null) => string): string | null {
@@ -91,10 +91,10 @@ export function Game({
   const stale = syncedAt > 0 && Date.now() - syncedAt > 14000;
   const pingStamp = view.pings.reduce((m, p) => Math.max(m, p.taken_at), 0);
 
-  // Buzz for the things a player must not miss, even from a pocket.
-  useEffect(() => { if (view.incoming_tag) { setPocket(false); buzz([0, 500, 200, 500]); } }, [view.incoming_tag?.claim_id]);
-  useEffect(() => { if (outside) { setPocket(false); buzz([0, 300, 150, 300, 150, 300]); } }, [outside]);
-  useEffect(() => { if (sosOthers.length) { setPocket(false); buzz([0, 800, 200, 800]); } }, [sosOthers.length]);
+  // Wake a pocketed phone for the things a player must not miss.
+  useEffect(() => { if (view.incoming_tag) { setPocket(false); alarm([0, 500, 200, 500]); } }, [view.incoming_tag?.claim_id]);
+  useEffect(() => { if (outside) { setPocket(false); alarm([0, 300, 150, 300, 150, 300]); } }, [outside]);
+  useEffect(() => { if (sosOthers.length) setPocket(false); }, [sosOthers.length]); // the app root sounds the alarm
   useEffect(() => { if (pingStamp && role !== 'spectator') buzz(200); }, [pingStamp]);
   useEffect(() => { if (phase === 'hunt') buzz(600); }, [phase]);
 

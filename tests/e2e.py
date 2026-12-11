@@ -42,6 +42,12 @@ def phone(browser, name, pos):
         geolocation=pos, permissions=["geolocation"],
     )
     ctx.route("https://tile.openstreetmap.org/**", lambda r: r.fulfill(body=TILE, content_type="image/png"))
+    if name == "Charu":  # behave like an iPhone browser, which has no vibration
+        ctx.add_init_script(
+            "delete Navigator.prototype.vibrate; window.beeps = 0;"
+            "const make = AudioContext.prototype.createOscillator;"
+            "AudioContext.prototype.createOscillator = function () { window.beeps++; return make.call(this); };"
+        )
     page = ctx.new_page()
     page.on("pageerror", lambda e: errors.append(f"{name}: {e}"))
     page.on("console", lambda m: m.type == "error" and errors.append(f"{name}: {m.text}"))
@@ -139,6 +145,7 @@ with sync_playwright() as p:
     btn(charu, "Pocket mode").click()
     sos_visible(charu, "pocket mode")
     charu.screenshot(path=f"{SHOTS}/09-pocket.png")
+    beeps = charu.evaluate("window.beeps")
 
     # Tag.
     btn(host, "I tagged someone").click()
@@ -159,6 +166,8 @@ with sync_playwright() as p:
     btn(bilal, "Alert my group").click()
     expect(host.get_by_text(re.compile("SOS: Bilal needs help. Their location is not available"))).to_be_visible()
     expect(charu.get_by_text(re.compile("SOS: Bilal needs help"))).to_be_visible()
+    expect(charu.get_by_text("Press and hold to unlock")).to_be_hidden()
+    assert charu.evaluate("window.beeps") >= beeps + 3, "no alarm sound without vibration"
     b_ctx.set_geolocation(at(80, 60))
     expect(host.get_by_text(re.compile(r"SOS: Bilal needs help, \d+ m away"))).to_be_visible()
     host.screenshot(path=f"{SHOTS}/12-sos-seen.png")

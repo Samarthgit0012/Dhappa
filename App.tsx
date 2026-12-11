@@ -4,6 +4,7 @@ import { Component, useCallback, useEffect, useRef, useState, type ReactNode } f
 import { Platform, View as Box } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { api, ensureSignedIn, hasSession } from './src/api';
+import { alarm } from './src/device/buzz';
 import { keepScreenOn } from './src/device/keepAwake';
 import { useGame, useLocation } from './src/hooks';
 import { Game } from './src/screens/Game';
@@ -46,6 +47,10 @@ function Dhappa() {
 
   const stayAwake = status === 'lobby' || status === 'running' || !!view?.me.sos;
   useEffect(() => (stayAwake ? keepScreenOn() : undefined), [stayAwake]);
+
+  // Someone else's SOS sounds on every screen: lobby, game and results.
+  const others = view?.players.filter((p) => p.sos && p.id !== view.me.id).length ?? 0;
+  useEffect(() => { if (others) alarm([0, 800, 200, 800]); }, [others]);
 
   // Tell the lobby whether this phone has a usable GPS fix.
   const gpsOk = !!gps.fix && gps.fix.acc <= 100;
