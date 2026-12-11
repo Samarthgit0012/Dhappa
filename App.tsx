@@ -7,6 +7,7 @@ import { api, ensureSignedIn, hasSession } from './src/api';
 import { alarm } from './src/device/buzz';
 import { keepScreenOn } from './src/device/keepAwake';
 import { useGame, useLocation } from './src/hooks';
+import * as practice from './src/practice';
 import { Game } from './src/screens/Game';
 import { HostSettings, SAVED_SETTINGS } from './src/screens/HostSettings';
 import { AgeGate, Home, HowTo, Privacy } from './src/screens/Intro';
@@ -104,8 +105,15 @@ function Dhappa() {
       return game_id;
     });
 
+  const startPractice = () => {
+    practice.start();
+    setMessage('');
+    setGameId(practice.PRACTICE_ID);
+  };
+
   const goHome = async () => {
-    if (gameId) await AsyncStorage.setItem(KEY.dismissed, gameId);
+    if (gameId === practice.PRACTICE_ID) await practice.leave();
+    else if (gameId) await AsyncStorage.setItem(KEY.dismissed, gameId);
     setGameId(null);
     setPage(null);
   };
@@ -133,6 +141,7 @@ function Dhappa() {
         <Home
           name={name} initialCode={urlCode} message={message} busy={busy} onName={setName}
           onCreate={create}
+          onPractice={startPractice}
           onJoin={(code) => enter(async () => (await api.join(code, name)).game_id)}
           onHowTo={() => setPage('howto')} onPrivacy={() => setPage('privacy')}
         />
@@ -146,7 +155,7 @@ function Dhappa() {
     );
   } else if (view.game.status === 'lobby') {
     if (!view.me.rules_accepted) {
-      screen = <Rules onAccept={() => api.ready(gameId, { rules: true }).then(refresh).catch((e: Error) => setMessage(e.message))} />;
+      screen = <Rules solo={gameId === practice.PRACTICE_ID} onAccept={() => api.ready(gameId, { rules: true }).then(refresh).catch((e: Error) => setMessage(e.message))} />;
     } else if (page === 'settings' && view.me.is_host) {
       screen = <HostSettings game={view.game} fix={gps.fix} onDone={() => { setPage(null); refresh(); }} />;
     } else {

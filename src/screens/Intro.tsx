@@ -50,6 +50,7 @@ export function Home({
   onName,
   onCreate,
   onJoin,
+  onPractice,
   onHowTo,
   onPrivacy,
 }: {
@@ -60,6 +61,7 @@ export function Home({
   onName: (n: string) => void;
   onCreate: () => void;
   onJoin: (code: string) => void;
+  onPractice: () => void;
   onHowTo: () => void;
   onPrivacy: () => void;
 }) {
@@ -81,6 +83,7 @@ export function Home({
           maxLength={6} value={code} onChangeText={(t) => setCode(t.toUpperCase().replace(/[^A-Z0-9]/g, ''))} />
         <Button label="Join" kind="dark" onPress={() => onJoin(code)} disabled={!ready || code.length !== 6} />
       </Card>
+      <Button kind="plain" label="Practice alone (computer players)" onPress={onPractice} />
       <View style={{ flexDirection: 'row', gap: 10 }}>
         <Button small kind="plain" label="How to play" onPress={onHowTo} style={{ flex: 1 }} />
         <Button small kind="plain" label="Privacy & my data" onPress={onPrivacy} style={{ flex: 1 }} />

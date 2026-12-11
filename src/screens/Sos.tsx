@@ -3,6 +3,7 @@ import { useState } from 'react';
 import { Linking, Pressable, StyleSheet, Text } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { api } from '../api';
+import { PRACTICE_ID } from '../practice';
 import type { Fix, View } from '../types';
 import { Button, C, H, Note, P, Sheet } from '../ui';
 
@@ -26,6 +27,7 @@ export function Sos({
   const [confirmLeave, setConfirmLeave] = useState(false);
   const [error, setError] = useState('');
   const close = () => { setOpen(false); setConfirmLeave(false); setError(''); };
+  const solo = view?.game.id === PRACTICE_ID;
 
   const alertGroup = async (on: boolean) => {
     setError('');
@@ -59,7 +61,10 @@ export function Sos({
         <Sheet z={1100} onClose={close}>
           <H>Are you safe?</H>
           <Button kind="danger" label="Call 112 (emergency)" onPress={() => Linking.openURL('tel:112')} />
-          {view && (view.me.sos ? (
+          {solo && (
+            <Note>This is practice, so nobody is alerted. In a real game, this panel can tell your group where you are.</Note>
+          )}
+          {view && !solo && (view.me.sos ? (
             <Button kind="dark" label="I'm OK now: cancel my alert" onPress={() => alertGroup(false)} />
           ) : (
             <>
@@ -70,7 +75,8 @@ export function Sos({
               </P>
             </>
           ))}
-          {view && (confirmLeave ? (
+          {solo && <Button kind="plain" label="End practice" onPress={leave} />}
+          {view && !solo && (confirmLeave ? (
             <>
               <Note>Your location stops being shared and your path is erased. You cannot rejoin a running game.</Note>
               <Button kind="danger" label="Yes, end game for me" onPress={leave} />

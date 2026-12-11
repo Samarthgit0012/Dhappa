@@ -9,6 +9,7 @@ import { clock, distanceM, isOutside, outsideM } from '../geo';
 import { useNow } from '../hooks';
 import GameMap from '../map/GameMap';
 import type { MapState } from '../map/types';
+import { PRACTICE_ID } from '../practice';
 import type { Fix, GameEvent, Player, View } from '../types';
 import { Button, C, H, Note, P, Sheet } from '../ui';
 
@@ -61,6 +62,7 @@ export function Game({
   const now = serverNow();
   const { game, me, players } = view;
   const role = me.role ?? 'spectator';
+  const solo = game.id === PRACTICE_ID;
   const byId = new Map(players.map((p) => [p.id, p]));
   const name = (id: string | null) => (id ? byId.get(id)?.name ?? 'Someone' : 'Someone');
 
@@ -214,7 +216,7 @@ export function Game({
       </Box>
 
       <Box style={[g.bottom, { paddingBottom: 10 + insets.bottom }]}>
-        <Text style={g.count}>{free.length} hiding · {caught.length} caught · {hunters.length} hunting</Text>
+        <Text style={g.count}>{solo ? 'Practice · ' : ''}{free.length} hiding · {caught.length} caught · {hunters.length} hunting</Text>
         {role === 'hunter' && (
           <Button kind="danger" label="I tagged someone" disabled={phase !== 'hunt' || out?.status === 'pending' || outside}
             onPress={() => { setProblem(''); setChosen(null); setPicking(true); }} />
@@ -238,6 +240,7 @@ export function Game({
           ) : (
             <>
               <H>Who did you tag?</H>
+              {solo && <P muted>In practice you can tag from anywhere. Computer players always agree.</P>}
               {free.map((p) => <Button key={p.id} kind="plain" label={p.name} onPress={() => setChosen(p)} />)}
               <Button kind="dark" label="Cancel" onPress={() => setPicking(false)} />
             </>
@@ -255,7 +258,8 @@ export function Game({
           <P>{caught.map((p) => `${p.name}${p.state === 'out' ? ' (left zone)' : p.state === 'left' ? ' (quit)' : ''}`).join(', ') || 'Nobody yet'}</P>
           {me.is_host && (endConfirm
             ? <Button kind="danger" label="Yes, end it for everyone" onPress={() => act(() => api.end(game.id))} />
-            : <Button kind="plain" label="End game for everyone" onPress={() => setEndConfirm(true)} />)}
+            : <Button kind="plain" label={solo ? 'Finish practice' : 'End game for everyone'}
+                onPress={solo ? () => act(() => api.end(game.id)) : () => setEndConfirm(true)} />)}
           <Button kind="dark" label="Close" onPress={() => { setListing(false); setEndConfirm(false); }} />
         </Sheet>
       )}

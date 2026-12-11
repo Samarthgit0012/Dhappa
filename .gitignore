@@ -47,3 +47,4 @@ yarn-error.*
 .expo/
 *.log
 .env*
+__pycache__/

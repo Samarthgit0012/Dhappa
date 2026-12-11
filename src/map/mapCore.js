@@ -71,7 +71,11 @@ export function createMap(L, el, emit) {
 
     (state.markers || []).forEach((m) =>
       upsert('m' + m.id,
-        () => ({ layer: L.marker([m.lat, m.lng], { interactive: false, keyboard: false }), html: '' }),
+        () => ({
+          // Start with an empty icon: Leaflet's default pin would request image files we do not ship.
+          layer: L.marker([m.lat, m.lng], { icon: L.divIcon({ className: 'pinwrap', html: '', iconSize: [0, 0] }), interactive: false, keyboard: false }),
+          html: '',
+        }),
         (i) => {
           i.layer.setLatLng([m.lat, m.lng]);
           const dot = m.kind === 'label' ? '' : '<i class="dot ' + esc(m.kind) + '" style="background:' + esc(m.color) + '"></i>';

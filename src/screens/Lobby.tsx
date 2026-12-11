@@ -19,7 +19,7 @@ const RULES = [
   'Look where you are going, carry water, and stop if you feel unsafe or unwell.',
 ];
 
-export function Rules({ onAccept }: { onAccept: () => Promise<void> }) {
+export function Rules({ solo, onAccept }: { solo?: boolean; onAccept: () => Promise<void> }) {
   const [busy, setBusy] = useState(false);
   return (
     <Page
@@ -30,7 +30,11 @@ export function Rules({ onAccept }: { onAccept: () => Promise<void> }) {
       {RULES.map((r) => (
         <Card key={r}><P>{r}</P></Card>
       ))}
-      <P muted>Your location will be shared with the players in this game while it runs.</P>
+      <P muted>
+        {solo
+          ? 'Practice runs only on this phone. Your location is not sent anywhere. You are a hunter, and computer players hide.'
+          : 'Your location will be shared with the players in this game while it runs.'}
+      </P>
     </Page>
   );
 }

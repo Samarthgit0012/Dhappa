@@ -5,6 +5,7 @@ import { api } from '../api';
 import { clock } from '../geo';
 import GameMap from '../map/GameMap';
 import type { MapState } from '../map/types';
+import { PRACTICE_ID } from '../practice';
 import type { LatLng, Player, Replay, View } from '../types';
 import { Button, C, Card, H, Note, P, Page } from '../ui';
 import { describe, sosText } from './Game';
@@ -95,7 +96,9 @@ export function Results({
         </Card>
       )}
 
-      {erase ? (
+      {game.id === PRACTICE_ID ? (
+        <P muted>That was practice. Create a game to play with friends.</P>
+      ) : erase ? (
         <>
           <Note>This removes your path from everyone's replay and you leave this game.</Note>
           <Button kind="danger" label="Yes, erase my path" onPress={onErase} />
