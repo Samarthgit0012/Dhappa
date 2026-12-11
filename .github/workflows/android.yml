@@ -43,5 +43,5 @@ jobs:
         run: |
           cp android/app/build/outputs/apk/release/app-release.apk dhappa.apk
           gh release delete android-test --yes --cleanup-tag || true
-          gh release create android-test dhappa.apk --target "$GITHUB_SHA" --prerelease \
+          gh release create android-test dhappa.apk --prerelease \
             --title "Android test build" --notes "Built from ${GITHUB_SHA::7}. Download dhappa.apk on your Android phone."

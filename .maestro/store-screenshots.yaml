@@ -1,0 +1,54 @@
+# Plays the one-phone practice round in the iPhone simulator and photographs it for the App Store page.
+appId: io.github.samarthgit0012.dhappa
+---
+- launchApp:
+    stopApp: true
+- extendedWaitUntil:
+    visible: "Continue"
+    timeout: 90000
+- tapOn: "Birth month"
+- inputText: "3"
+- tapOn: "Birth year"
+- inputText: "1998"
+- tapOn: "Continue"
+- extendedWaitUntil:
+    visible: "Practice alone.*"
+    timeout: 20000
+- takeScreenshot: 1-home
+- tapOn: "Practice alone.*"
+- extendedWaitUntil:
+    visible: "I agree to all of these"
+    timeout: 20000
+- takeScreenshot: 2-safety-rules
+- tapOn: "I agree to all of these"
+- extendedWaitUntil:
+    visible: "Got it"
+    timeout: 20000
+- takeScreenshot: 3-your-role
+- tapOn: "Got it"
+- extendedWaitUntil:
+    visible: "Next ping in.*"
+    timeout: 60000
+- waitForAnimationToEnd
+- takeScreenshot: 4-the-hunt
+- tapOn: "I tagged someone"
+- extendedWaitUntil:
+    visible: "Kabir.*"
+    timeout: 10000
+- takeScreenshot: 5-tagging
+- tapOn: "Kabir \\(computer\\)"
+- tapOn: "Yes, I tagged.*"
+- extendedWaitUntil:
+    visible: "Dhappa!.*"
+    timeout: 20000
+- extendedWaitUntil:
+    visible: "I tagged someone"
+    timeout: 20000
+- tapOn: "I tagged someone"
+- tapOn: "Meera \\(computer\\)"
+- tapOn: "Yes, I tagged.*"
+- extendedWaitUntil:
+    visible: "Hunters win"
+    timeout: 30000
+- waitForAnimationToEnd
+- takeScreenshot: 6-results

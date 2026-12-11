@@ -3,7 +3,7 @@ name: iPhone build check
 on:
   push:
     branches: [main]
-    paths: ['App.tsx', 'index.ts', 'app.json', 'app.config.js', 'package*.json', 'src/**', 'assets/**', '.github/workflows/ios.yml']
+    paths: ['App.tsx', 'index.ts', 'app.json', 'app.config.js', 'package*.json', 'src/**', 'assets/**', '.maestro/**', '.github/workflows/ios.yml']
   workflow_dispatch:
 
 permissions:
@@ -43,7 +43,10 @@ jobs:
         run: |
           APP=$(ls -d build/Build/Products/Release-iphonesimulator/*.app | head -1)
           ID=$(/usr/libexec/PlistBuddy -c 'Print CFBundleIdentifier' "$APP/Info.plist")
-          PHONE=$(xcrun simctl list devices available | grep -m1 -oE 'iPhone [^(]*\([0-9A-F-]{36}\)' | grep -oE '[0-9A-F-]{36}')
+          # A Pro Max gives the screen size the App Store asks for.
+          PHONE=$(xcrun simctl list devices available | grep -E 'iPhone [^(]*Pro Max' | tail -1 | grep -oE '[0-9A-F-]{36}')
+          [ -n "$PHONE" ] || PHONE=$(xcrun simctl list devices available | grep -m1 'iPhone' | grep -oE '[0-9A-F-]{36}')
+          echo "PHONE=$PHONE" >> "$GITHUB_ENV"
           xcrun simctl boot "$PHONE"
           xcrun simctl bootstatus "$PHONE" -b
           xcrun simctl install "$PHONE" "$APP"
@@ -51,6 +54,24 @@ jobs:
           sleep 30
           xcrun simctl io "$PHONE" screenshot iphone.png
           xcrun simctl spawn "$PHONE" launchctl list | grep "$ID" || { echo "::error::The app closed after opening"; exit 1; }
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+      - name: Photograph the practice round for the store page
+        continue-on-error: true
+        run: |
+          brew install mobile-dev-inc/tap/maestro
+          xcrun simctl location "$PHONE" set 28.5933,77.2197
+          xcrun simctl status_bar "$PHONE" override --time 9:41 --batteryLevel 100 --batteryState charged --cellularBars 4
+          mkdir -p shots && cd shots
+          maestro --device "$PHONE" test ../.maestro/store-screenshots.yaml
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: store-screenshots
+          path: shots/*.png
+          if-no-files-found: ignore
       - uses: actions/upload-artifact@v4
         if: always()
         with:
