@@ -1,0 +1,75 @@
+name: Send to TestFlight
+# Run by hand only (Actions tab > Send to TestFlight > Run workflow). It uploads a build
+# to your App Store Connect account; it does not submit anything for App Review.
+# Needs four repository secrets: APPLE_TEAM_ID, ASC_KEY_ID, ASC_ISSUER_ID, ASC_KEY_P8.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: testflight
+  cancel-in-progress: false
+
+jobs:
+  upload:
+    runs-on: xcode-27
+    timeout-minutes: 75
+    env:
+      APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+      ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+      ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+    steps:
+      - name: Check the Apple secrets are set
+        env:
+          ASC_KEY_P8: ${{ secrets.ASC_KEY_P8 }}
+        run: |
+          for name in APPLE_TEAM_ID ASC_KEY_ID ASC_ISSUER_ID ASC_KEY_P8; do
+            if [ -z "${!name}" ]; then echo "::error::Add the repository secret $name"; exit 1; fi
+          done
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run build:map
+      - run: npx expo prebuild --platform ios --no-install
+        env:
+          CI: 1
+          BUILD_NUMBER: ${{ github.run_number }}.${{ github.run_attempt }}
+      - run: pod install
+        working-directory: ios
+      # Built unsigned, then signed during upload with Apple's cloud-managed certificate,
+      # so no certificate files are needed and no test iPhone has to be registered.
+      - name: Build
+        env:
+          NODE_ENV: production
+        run: |
+          set -o pipefail
+          WORKSPACE=$(ls -d ios/*.xcworkspace | head -1)
+          xcodebuild -workspace "$WORKSPACE" -scheme "$(basename "$WORKSPACE" .xcworkspace)" \
+            -configuration Release -destination 'generic/platform=iOS' \
+            -archivePath "$RUNNER_TEMP/app.xcarchive" \
+            DEVELOPMENT_TEAM="$APPLE_TEAM_ID" CODE_SIGNING_ALLOWED=NO archive | tail -n 200
+      - name: Sign and upload
+        env:
+          ASC_KEY_P8: ${{ secrets.ASC_KEY_P8 }}
+        run: |
+          KEY="$RUNNER_TEMP/AuthKey_$ASC_KEY_ID.p8"
+          (umask 077; printf '%s\n' "$ASC_KEY_P8" > "$KEY")
+          OPTIONS="$RUNNER_TEMP/export.plist"
+          plutil -create xml1 "$OPTIONS"
+          plutil -insert method -string app-store-connect "$OPTIONS"
+          plutil -insert destination -string upload "$OPTIONS"
+          plutil -insert signingStyle -string automatic "$OPTIONS"
+          plutil -insert teamID -string "$APPLE_TEAM_ID" "$OPTIONS"
+          plutil -insert manageAppVersionAndBuildNumber -bool NO "$OPTIONS"
+          xcodebuild -exportArchive -archivePath "$RUNNER_TEMP/app.xcarchive" \
+            -exportOptionsPlist "$OPTIONS" -exportPath "$RUNNER_TEMP/export" \
+            -allowProvisioningUpdates -authenticationKeyPath "$KEY" \
+            -authenticationKeyID "$ASC_KEY_ID" -authenticationKeyIssuerID "$ASC_ISSUER_ID"
+      - name: Remove the key
+        if: always()
+        run: rm -f "$RUNNER_TEMP"/AuthKey_*.p8

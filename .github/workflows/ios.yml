@@ -1,0 +1,59 @@
+name: iPhone build check
+# Compiles the iPhone app and opens it in a simulator. Needs no Apple account or secrets.
+on:
+  push:
+    branches: [main]
+    paths: ['App.tsx', 'index.ts', 'app.json', 'app.config.js', 'package*.json', 'src/**', 'assets/**', '.github/workflows/ios.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ios-check
+  cancel-in-progress: true
+
+jobs:
+  simulator:
+    runs-on: xcode-27
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run build:map
+      - run: npx expo prebuild --platform ios --no-install
+        env:
+          CI: 1
+      - run: pod install
+        working-directory: ios
+      - name: Build for the simulator
+        env:
+          NODE_ENV: production
+        run: |
+          set -o pipefail
+          WORKSPACE=$(ls -d ios/*.xcworkspace | head -1)
+          xcodebuild -workspace "$WORKSPACE" -scheme "$(basename "$WORKSPACE" .xcworkspace)" \
+            -configuration Release -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' \
+            -derivedDataPath build CODE_SIGNING_ALLOWED=NO build | tail -n 200
+      - name: Open it and take a picture
+        run: |
+          APP=$(ls -d build/Build/Products/Release-iphonesimulator/*.app | head -1)
+          ID=$(/usr/libexec/PlistBuddy -c 'Print CFBundleIdentifier' "$APP/Info.plist")
+          PHONE=$(xcrun simctl list devices available | grep -m1 -oE 'iPhone [^(]*\([0-9A-F-]{36}\)' | grep -oE '[0-9A-F-]{36}')
+          xcrun simctl boot "$PHONE"
+          xcrun simctl bootstatus "$PHONE" -b
+          xcrun simctl install "$PHONE" "$APP"
+          xcrun simctl launch "$PHONE" "$ID"
+          sleep 30
+          xcrun simctl io "$PHONE" screenshot iphone.png
+          xcrun simctl spawn "$PHONE" launchctl list | grep "$ID" || { echo "::error::The app closed after opening"; exit 1; }
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: iphone-screenshot
+          path: iphone.png
+          if-no-files-found: ignore
