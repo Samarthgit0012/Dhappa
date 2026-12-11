@@ -3,6 +3,7 @@ import { useEffect, useRef, useState } from 'react';
 import { Pressable, StyleSheet, Text, View as Box } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { api } from '../api';
+import { Bush, Confetti, Eyes, Mascot, Pop, Radar } from '../art';
 import { ZONE_GRACE_S } from '../config';
 import { alarm, buzz } from '../device/buzz';
 import { clock, distanceM, isOutside, outsideM } from '../geo';
@@ -11,12 +12,12 @@ import GameMap from '../map/GameMap';
 import type { MapState } from '../map/types';
 import { PRACTICE_ID } from '../practice';
 import type { Fix, GameEvent, Player, View } from '../types';
-import { Button, C, H, Note, P, Sheet } from '../ui';
+import { Button, C, Chip, F, H, Note, P, Sheet } from '../ui';
 
 const ROLE = {
-  hunter: { label: 'HUNTER', color: C.hunter },
-  hider: { label: 'HIDER', color: C.hider },
-  spectator: { label: 'WATCHING', color: C.spectator },
+  hunter: { label: 'Hunter', color: C.hunter, reveal: 'You’re a hunter' },
+  hider: { label: 'Hiding', color: C.hider, reveal: 'You’re hiding' },
+  spectator: { label: 'Watching', color: C.spectator, reveal: 'You’re watching' },
 };
 const ago = (ms: number) => (ms < 60000 ? `${Math.max(0, Math.round(ms / 1000))}s ago` : `${Math.round(ms / 60000)}m ago`);
 
@@ -76,6 +77,7 @@ export function Game({
   const [refit, setRefit] = useState(0);
   const [problem, setProblem] = useState('');
   const [toast, setToast] = useState('');
+  const [stamp, setStamp] = useState('');
   const localOutside = useRef<number | null>(null);
 
   const phase = now < game.hunt_starts_at! ? 'head' : now < game.ends_at! ? 'hunt' : 'final';
@@ -112,6 +114,20 @@ export function Game({
     return () => clearTimeout(t);
   }, [lastEvent?.id]);
 
+  const caughtClaim = view.outgoing_tag?.status === 'confirmed' ? view.outgoing_tag.claim_id : null;
+  const stamped = useRef(caughtClaim);
+  useEffect(() => {
+    if (!caughtClaim || stamped.current === caughtClaim) return;
+    stamped.current = caughtClaim;
+    setStamp(`${name(view.outgoing_tag!.hider_id)} is caught`);
+    buzz(400);
+  }, [caughtClaim]);
+  useEffect(() => {
+    if (!stamp) return;
+    const t = setTimeout(() => setStamp(''), 2600);
+    return () => clearTimeout(t);
+  }, [stamp]);
+
   const act = async (fn: () => Promise<unknown>) => {
     setProblem('');
     try {
@@ -132,7 +148,8 @@ export function Game({
     ],
     markers: [
       ...view.pings.map((p) => ({
-        id: `l${p.id}`, lat: p.id === me.id ? p.lat - p.r / 111320 : p.lat, lng: p.lng, color: C.hider, kind: 'label' as const,
+        id: `l${p.id}`, lat: p.id === me.id ? p.lat - p.r / 111320 : p.lat, lng: p.lng, color: C.hider,
+        kind: p.id === me.id ? ('label' as const) : ('ping' as const),
         label: p.id === me.id ? `Hunters saw you here` : `${name(p.id)} · ${ago(now - p.fix_at)}`,
       })),
       ...view.positions.map((p) => {
@@ -155,27 +172,39 @@ export function Game({
 
   const title = phase === 'head' ? 'Head start' : phase === 'hunt' ? 'Time left' : 'Time! Checking last tags';
   const timer = clock((phase === 'head' ? game.hunt_starts_at! : game.ends_at!) - now);
+  const nextPing = phase === 'hunt' && game.next_ping_at ? game.next_ping_at - now : null;
   const sub =
     phase === 'head'
       ? role === 'hider' ? 'Go and hide!' : role === 'hunter' ? 'Wait here. Hiders are getting away.' : ''
-      : phase === 'hunt' && game.next_ping_at
-        ? `Next ping in ${clock(game.next_ping_at - now)}`
-        : '';
+      : nextPing !== null ? `Next ping in ${clock(nextPing)}` : '';
+  const urgent = phase === 'hunt' && game.ends_at! - now < 60000;
 
   return (
     <Box style={{ flex: 1, paddingTop: insets.top }}>
       <Box style={g.header}>
-        <Box style={[g.chip, { backgroundColor: ROLE[role].color }]}>
-          <Text style={g.chipText}>{ROLE[role].label}</Text>
+        <Box style={g.who}>
+          <Mascot role={role} size={46} />
+          <Text style={g.role}>{ROLE[role].label}</Text>
         </Box>
-        <Box style={{ flex: 1 }}>
-          <Text style={g.small}>{title}</Text>
-          <Text style={g.timer}>{timer}</Text>
+        <Box style={{ flex: 1, alignItems: 'center' }}>
+          <Text style={g.small}>{solo ? `Practice, ${title.toLowerCase()}` : title}</Text>
+          <Text style={[g.timer, urgent && { color: C.marigold }]}>{timer}</Text>
         </Box>
       </Box>
-      {!!sub && <Text style={g.sub}>{sub}</Text>}
 
-      <Box style={{ flex: 1 }}>
+      <Box style={g.chips}>
+        <Chip icon="eye" label={`${free.length} hiding`} color={C.okBg} />
+        <Chip icon="hand" label={`${caught.length} caught`} />
+        <Chip icon="torch" label={`${hunters.length} hunting`} color={C.dangerBg} />
+      </Box>
+      {!!sub && (
+        <Box style={g.ping}>
+          {nextPing !== null ? <Radar size={34} progress={1 - nextPing / (game.ping_s * 1000)} /> : <Eyes size={13} />}
+          <Text style={g.sub}>{sub}</Text>
+        </Box>
+      )}
+
+      <Box style={g.mapFrame}>
         <GameMap state={mapState} onDrag={() => setFollow(false)} />
         <Box style={g.banners} pointerEvents="box-none">
           {outside && (
@@ -210,21 +239,20 @@ export function Game({
           {!!toast && <Note tone="ok">{toast}</Note>}
         </Box>
         <Box style={g.mapButtons}>
-          <Button small kind={follow ? 'dark' : 'plain'} label="Me" onPress={() => setFollow(true)} />
-          <Button small kind="plain" label="Zone" onPress={() => { setFollow(false); setRefit(refit + 1); }} />
+          <Button small icon="pin" kind={follow ? 'primary' : 'plain'} label="Me" onPress={() => setFollow(true)} />
+          <Button small icon="zone" kind="plain" label="Zone" onPress={() => { setFollow(false); setRefit(refit + 1); }} />
         </Box>
       </Box>
 
-      <Box style={[g.bottom, { paddingBottom: 10 + insets.bottom }]}>
-        <Text style={g.count}>{solo ? 'Practice · ' : ''}{free.length} hiding · {caught.length} caught · {hunters.length} hunting</Text>
+      <Box style={[g.bottom, { paddingBottom: 12 + insets.bottom }]}>
         {role === 'hunter' && (
-          <Button kind="danger" label="I tagged someone" disabled={phase !== 'hunt' || out?.status === 'pending' || outside}
+          <Button big icon="hand" kind="danger" label="I tagged someone" disabled={phase !== 'hunt' || out?.status === 'pending' || outside}
             onPress={() => { setProblem(''); setChosen(null); setPicking(true); }} />
         )}
-        {role === 'spectator' && <P muted>You are out. You see what the hunters see. Your location is off.</P>}
-        <Box style={{ flexDirection: 'row', gap: 8 }}>
-          {playing && <Button kind="dark" label="Pocket mode" style={{ flex: 1 }} onPress={() => setPocket(true)} />}
-          <Button kind="plain" label="Players" style={{ flex: 1 }} onPress={() => setListing(true)} />
+        {role === 'spectator' && <Text style={g.outText}>You are out. You see what the hunters see. Your location is off.</Text>}
+        <Box style={{ flexDirection: 'row', gap: 10 }}>
+          {playing && <Button small icon="moon" kind="dark" label="Pocket mode" style={{ flex: 1 }} onPress={() => setPocket(true)} />}
+          <Button small icon="people" kind="plain" label="Players" style={{ flex: 1 }} onPress={() => setListing(true)} />
         </Box>
       </Box>
 
@@ -232,8 +260,9 @@ export function Game({
         <Sheet onClose={() => setPicking(false)}>
           {chosen ? (
             <>
-              <H>Did you touch {chosen.name}?</H>
-              <Button kind="danger" label={`Yes, I tagged ${chosen.name}`}
+              <Box style={{ alignItems: 'center' }}><Mascot role="hider" size={88} /></Box>
+              <H style={g.centre}>Did you touch {chosen.name}?</H>
+              <Button big kind="danger" label={`Yes, I tagged ${chosen.name}`}
                 onPress={() => { setPicking(false); act(() => api.claimTag(game.id, chosen.id)); }} />
               <Button kind="plain" label="Back" onPress={() => setChosen(null)} />
             </>
@@ -241,7 +270,13 @@ export function Game({
             <>
               <H>Who did you tag?</H>
               {solo && <P muted>In practice you can tag from anywhere. Computer players always agree.</P>}
-              {free.map((p) => <Button key={p.id} kind="plain" label={p.name} onPress={() => setChosen(p)} />)}
+              {free.map((p) => (
+                <Pressable key={p.id} accessibilityRole="button" onPress={() => setChosen(p)}
+                  style={({ pressed }) => [g.pick, pressed && { backgroundColor: C.okBg }]}>
+                  <Mascot role="hider" size={40} />
+                  <Text style={g.pickName}>{p.name}</Text>
+                </Pressable>
+              ))}
               <Button kind="dark" label="Cancel" onPress={() => setPicking(false)} />
             </>
           )}
@@ -250,12 +285,10 @@ export function Game({
 
       {listing && (
         <Sheet onClose={() => { setListing(false); setEndConfirm(false); }}>
-          <H>Hunters</H>
-          <P>{hunters.map((p) => p.name).join(', ') || 'None'}</P>
-          <H>Still hiding</H>
-          <P>{free.map((p) => `${p.name}${p.online ? '' : ' (signal lost)'}`).join(', ') || 'Nobody'}</P>
-          <H>Out of the hunt</H>
-          <P>{caught.map((p) => `${p.name}${p.state === 'out' ? ' (left zone)' : p.state === 'left' ? ' (quit)' : ''}`).join(', ') || 'Nobody yet'}</P>
+          <Team role="hunter" title="Hunters" names={hunters.map((p) => p.name)} empty="None" />
+          <Team role="hider" title="Still hiding" names={free.map((p) => `${p.name}${p.online ? '' : ' (signal lost)'}`)} empty="Nobody" />
+          <Team role="spectator" title="Out of the hunt" empty="Nobody yet"
+            names={caught.map((p) => `${p.name}${p.state === 'out' ? ' (left zone)' : p.state === 'left' ? ' (quit)' : ''}`)} />
           {me.is_host && (endConfirm
             ? <Button kind="danger" label="Yes, end it for everyone" onPress={() => act(() => api.end(game.id))} />
             : <Button kind="plain" label={solo ? 'Finish practice' : 'End game for everyone'}
@@ -266,53 +299,94 @@ export function Game({
 
       {view.incoming_tag && (
         <Sheet z={200}>
-          <H>{name(view.incoming_tag.hunter_id)} says they tagged you</H>
-          <P>Be fair. If they touched you, you are caught.</P>
-          <Button kind="danger" label="Yes, I'm caught"
+          <Box style={{ alignItems: 'center' }}><Pop><Mascot role="hunter" size={104} /></Pop></Box>
+          <H style={g.centre}>{name(view.incoming_tag.hunter_id)} says they tagged you</H>
+          <P style={g.centre}>Be fair. If they touched you, you are caught.</P>
+          <Button big kind="danger" label="Yes, I'm caught"
             onPress={() => act(() => api.answerTag(view.incoming_tag!.claim_id, true))} />
           <Button kind="plain" label="No, they didn't"
             onPress={() => act(() => api.answerTag(view.incoming_tag!.claim_id, false))} />
         </Sheet>
       )}
 
+      {!!stamp && (
+        <Box pointerEvents="none" style={g.stampWrap}>
+          <Confetti />
+          <Pop>
+            <Box style={g.stamp}>
+              <Text style={g.stampWord}>धप्पा!</Text>
+              <Text style={g.stampLine}>{stamp}</Text>
+            </Box>
+          </Pop>
+        </Box>
+      )}
+
       {pocket && (
         <Pressable style={g.pocket} delayLongPress={700} onLongPress={() => setPocket(false)}
           accessibilityRole="button" accessibilityLabel="Hold to leave pocket mode">
-          <Text style={[g.pocketText, { fontSize: 16 }]}>{ROLE[role].label} · {title}</Text>
-          <Text style={[g.pocketText, { fontSize: 56 }]}>{timer}</Text>
+          <Box style={{ opacity: 0.35, marginBottom: 24 }}><Eyes size={26} /></Box>
+          <Text style={[g.pocketText, { fontSize: 17 }]}>{ROLE[role].label}, {title.toLowerCase()}</Text>
+          <Text style={[g.pocketText, { fontSize: 60, lineHeight: 70 }]}>{timer}</Text>
           <Text style={g.pocketText}>{sub}</Text>
           <Text style={[g.pocketText, { marginTop: 40 }]}>Press and hold to unlock</Text>
-          <Text style={[g.pocketText, { fontSize: 13 }]}>Do not press the power button: locking stops your location.</Text>
+          <Text style={[g.pocketText, { fontSize: 14 }]}>Do not press the power button: locking stops your location.</Text>
         </Pressable>
       )}
 
       {!revealed && phase === 'head' && (
-        <Sheet z={150}>
-          <Text style={[g.reveal, { color: ROLE[role].color }]}>You are a {ROLE[role].label}</Text>
-          <P>
-            {role === 'hunter'
-              ? 'Stay where you are until the head start ends. Then use the ping circles to find them.'
-              : 'Go now. Stay inside the dashed zone. You can see the hunters on your map.'}
-          </P>
-          <Button label="Got it" onPress={() => setRevealed(true)} />
-        </Sheet>
+        <Box style={[g.revealWrap, { backgroundColor: ROLE[role].color, paddingTop: insets.top + 70, paddingBottom: 20 + insets.bottom }]}>
+          <Box style={{ flex: 1, alignItems: 'center', justifyContent: 'center', gap: 18 }}>
+            <Pop>{role === 'hider' ? <Bush width={270} /> : <Mascot role={role} size={190} />}</Pop>
+            <Text style={g.reveal}>{ROLE[role].reveal}</Text>
+            <Text style={g.revealHelp}>
+              {role === 'hunter'
+                ? 'Stay where you are until the head start ends. Then use the ping circles to find them.'
+                : 'Go now. Stay inside the marked zone. You can see the hunters on your map.'}
+            </Text>
+          </Box>
+          <Button big label="Got it" onPress={() => setRevealed(true)} />
+        </Box>
       )}
     </Box>
   );
 }
 
+function Team({ role, title, names, empty }: { role: 'hunter' | 'hider' | 'spectator'; title: string; names: string[]; empty: string }) {
+  return (
+    <Box style={{ flexDirection: 'row', gap: 12, alignItems: 'center' }}>
+      <Mascot role={role} size={40} />
+      <Box style={{ flex: 1 }}>
+        <H>{title}</H>
+        <P>{names.join(', ') || empty}</P>
+      </Box>
+    </Box>
+  );
+}
+
 const g = StyleSheet.create({
-  header: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingLeft: 12, paddingRight: 80, minHeight: 64 },
-  chip: { borderRadius: 10, paddingHorizontal: 10, paddingVertical: 8 },
-  chipText: { color: '#fff', fontWeight: '900', fontSize: 14, letterSpacing: 1 },
-  small: { color: C.muted, fontSize: 12, fontWeight: '700' },
-  timer: { color: C.ink, fontSize: 30, fontWeight: '900', fontVariant: ['tabular-nums'] },
-  sub: { textAlign: 'center', color: C.ink, fontWeight: '800', paddingBottom: 6, fontSize: 15 },
-  banners: { position: 'absolute', top: 8, left: 8, right: 8, gap: 6 },
-  mapButtons: { position: 'absolute', right: 8, bottom: 28, gap: 6 },
-  bottom: { padding: 10, gap: 8, backgroundColor: C.paper },
-  count: { textAlign: 'center', color: C.muted, fontWeight: '700' },
+  header: { flexDirection: 'row', alignItems: 'center', paddingLeft: 12, paddingRight: 80, minHeight: 74 },
+  who: { width: 68, alignItems: 'center' },
+  role: { color: C.paper, fontFamily: F.display, fontSize: 14, lineHeight: 18 },
+  small: { color: C.mist, fontSize: 13, fontFamily: F.text, lineHeight: 16 },
+  timer: { color: C.paper, fontSize: 40, lineHeight: 46, fontFamily: F.display, fontVariant: ['tabular-nums'] },
+  chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 6, justifyContent: 'center', paddingHorizontal: 8 },
+  ping: { flexDirection: 'row', gap: 10, alignItems: 'center', justifyContent: 'center', paddingVertical: 8, paddingHorizontal: 12, minHeight: 50 },
+  sub: { color: C.paper, fontFamily: F.display, fontSize: 17, flexShrink: 1, textAlign: 'center' },
+  mapFrame: { flex: 1, borderTopLeftRadius: 24, borderTopRightRadius: 24, overflow: 'hidden', borderTopWidth: 3, borderColor: C.ink, marginTop: 2 },
+  banners: { position: 'absolute', top: 10, left: 10, right: 10, gap: 8 },
+  mapButtons: { position: 'absolute', right: 10, bottom: 28, gap: 8 },
+  bottom: { padding: 12, gap: 10, backgroundColor: C.night, borderTopWidth: 3, borderColor: C.ink },
+  outText: { color: C.mist, fontFamily: F.text, fontSize: 15, textAlign: 'center' },
+  centre: { textAlign: 'center' },
+  pick: { flexDirection: 'row', alignItems: 'center', gap: 14, minHeight: 62, paddingHorizontal: 14, borderRadius: 18, borderWidth: 3, borderBottomWidth: 6, borderColor: C.ink, backgroundColor: C.card },
+  pickName: { fontFamily: F.display, fontSize: 20, color: C.ink },
+  stampWrap: { ...StyleSheet.absoluteFill, zIndex: 190, alignItems: 'center', justifyContent: 'center' },
+  stamp: { transform: [{ rotate: '-7deg' }], backgroundColor: C.marigold, borderWidth: 5, borderBottomWidth: 10, borderColor: C.ink, borderRadius: 28, paddingHorizontal: 34, paddingVertical: 12, alignItems: 'center' },
+  stampWord: { fontFamily: F.display, fontSize: 64, lineHeight: 92, color: C.ink },
+  stampLine: { fontFamily: F.display, fontSize: 20, color: C.ink },
   pocket: { ...StyleSheet.absoluteFill, backgroundColor: '#000', alignItems: 'center', justifyContent: 'center', padding: 24, zIndex: 180 },
-  pocketText: { color: '#6F7D74', fontSize: 18, fontWeight: '700', textAlign: 'center', marginTop: 8, fontVariant: ['tabular-nums'] },
-  reveal: { fontSize: 34, fontWeight: '900', textAlign: 'center' },
+  pocketText: { color: '#7A7498', fontSize: 18, fontFamily: F.text, textAlign: 'center', marginTop: 8, fontVariant: ['tabular-nums'] },
+  revealWrap: { ...StyleSheet.absoluteFill, zIndex: 150, paddingHorizontal: 20 },
+  reveal: { fontSize: 42, lineHeight: 50, fontFamily: F.display, color: '#fff', textAlign: 'center' },
+  revealHelp: { fontSize: 19, lineHeight: 26, fontFamily: F.text, color: '#fff', textAlign: 'center', maxWidth: 340 },
 });

@@ -4,6 +4,7 @@
     "slug": "dhappa",
     "version": "1.0.0",
     "orientation": "portrait",
+    "backgroundColor": "#2B1E73",
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "light",
     "ios": {
@@ -61,7 +62,7 @@
     "android": {
       "package": "io.github.samarthgit0012.dhappa",
       "adaptiveIcon": {
-        "backgroundColor": "#F2A900",
+        "backgroundColor": "#2B1E73",
         "foregroundImage": "./assets/android-icon-foreground.png",
         "backgroundImage": "./assets/android-icon-background.png",
         "monochromeImage": "./assets/android-icon-monochrome.png"
@@ -88,6 +89,14 @@
           "locationAlwaysPermission": "Dhappa shares your location with the players in your game while it is being played.",
           "motionUsagePermission": false,
           "locationFullAccuracyPermission": false
+        }
+      ],
+      [
+        "expo-splash-screen",
+        {
+          "image": "./assets/splash-icon.png",
+          "backgroundColor": "#2B1E73",
+          "imageWidth": 220
         }
       ]
     ]

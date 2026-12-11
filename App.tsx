@@ -1,9 +1,13 @@
+import { Baloo2_600SemiBold } from '@expo-google-fonts/baloo-2/600SemiBold';
+import { Baloo2_800ExtraBold } from '@expo-google-fonts/baloo-2/800ExtraBold';
 import AsyncStorage from '@react-native-async-storage/async-storage';
+import { useFonts } from 'expo-font';
 import { StatusBar } from 'expo-status-bar';
 import { Component, useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
 import { Platform, View as Box } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { api, ensureSignedIn, hasSession } from './src/api';
+import { Bush } from './src/art';
 import { alarm } from './src/device/buzz';
 import { keepScreenOn } from './src/device/keepAwake';
 import { useGame, useLocation } from './src/hooks';
@@ -22,6 +26,14 @@ const urlCode =
   Platform.OS === 'web' && typeof window !== 'undefined'
     ? (new URLSearchParams(window.location.search).get('code') ?? '').toUpperCase().slice(0, 6)
     : '';
+
+/** Someone peeking while the app gets ready. */
+const Waiting = ({ text }: { text: string }) => (
+  <Box style={{ alignItems: 'center', gap: 14, paddingTop: 80 }}>
+    <Bush width={220} />
+    <P>{text}</P>
+  </Box>
+);
 
 function Dhappa() {
   const [age, setAge] = useState<'loading' | 'ask' | 'ok' | 'blocked'>('loading');
@@ -120,7 +132,7 @@ function Dhappa() {
 
   let screen: ReactNode;
   if (age === 'loading') {
-    screen = <Page title="Dhappa"><P muted>Loading…</P></Page>;
+    screen = <Page title="Dhappa" brand><Waiting text="Loading…" /></Page>;
   } else if (age !== 'ok') {
     screen = (
       <AgeGate
@@ -148,8 +160,8 @@ function Dhappa() {
       );
   } else if (!view) {
     screen = (
-      <Page title="Dhappa">
-        {error ? <Note>{error}</Note> : <P muted>Joining…</P>}
+      <Page title="Dhappa" brand>
+        {error ? <Note>{error}</Note> : <Waiting text="Joining…" />}
         <Button kind="plain" label="Back to home" onPress={goHome} />
       </Page>
     );
@@ -177,8 +189,8 @@ function Dhappa() {
   }
 
   return (
-    <Box style={{ flex: 1, backgroundColor: C.paper }}>
-      <StatusBar style="dark" />
+    <Box style={{ flex: 1, backgroundColor: C.sky }}>
+      <StatusBar style="light" />
       {screen}
       <Sos view={view} fix={gps.fix} onChanged={refresh} onLeft={goHome} onOpenChange={setSosOpen} />
     </Box>
@@ -206,6 +218,14 @@ class Guard extends Component<{ children: ReactNode }, { failed: number; broken:
 }
 
 export default function App() {
+  // If the font is slow or cannot load, carry on with the phone's own rather than leave a blank screen.
+  const [loaded, failed] = useFonts({ Baloo2_600SemiBold, Baloo2_800ExtraBold });
+  const [late, setLate] = useState(false);
+  useEffect(() => {
+    const t = setTimeout(() => setLate(true), 4000);
+    return () => clearTimeout(t);
+  }, []);
+  if (!loaded && !failed && !late) return <Box style={{ flex: 1, backgroundColor: C.sky }} />;
   return (
     <SafeAreaProvider>
       <Guard>

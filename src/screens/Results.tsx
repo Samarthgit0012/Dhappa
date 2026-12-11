@@ -2,15 +2,16 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Pressable, Text, View as Box, type GestureResponderEvent } from 'react-native';
 import { api } from '../api';
+import { Bush, Confetti, Icon, Mascot, Pop } from '../art';
 import { clock } from '../geo';
 import GameMap from '../map/GameMap';
 import type { MapState } from '../map/types';
 import { PRACTICE_ID } from '../practice';
 import type { LatLng, Player, Replay, View } from '../types';
-import { Button, C, Card, H, Note, P, Page } from '../ui';
+import { Button, C, Card, F, H, Note, P, Page } from '../ui';
 import { describe, sosText } from './Game';
 
-const COLORS = ['#C7291F', '#0B6E5A', '#1D5FD6', '#8E44AD', '#D35400', '#16808F', '#AD1457', '#5D4037', '#33691E', '#283593', '#7A6A00', '#37474F'];
+const COLORS = ['#E5352E', '#00935F', '#2563EB', '#9333EA', '#EA6A00', '#0891B2', '#DB2777', '#7C4A21', '#4D7C0F', '#1E1B8F', '#A07800', '#334155'];
 const REASON = {
   all_caught: 'Every hider was caught or out.',
   no_hunters: 'No hunters were left.',
@@ -49,9 +50,13 @@ export function Results({
 
   return (
     <Page title="Results" footer={<Button label="Back to home" onPress={onHome} />}>
-      <Card style={{ backgroundColor: game.winner === 'hunters' ? C.hunter : game.winner === 'hiders' ? C.hider : C.ink }}>
-        <Text style={{ color: '#fff', fontSize: 34, fontWeight: '900' }}>{winner}</Text>
-        <Text style={{ color: '#fff', fontSize: 15 }}>{game.end_reason ? REASON[game.end_reason] : ''}</Text>
+      <Card style={{ alignItems: 'center', overflow: 'hidden', backgroundColor: game.winner === 'hunters' ? C.hunter : game.winner === 'hiders' ? C.hider : '#5440C0' }}>
+        {game.winner && <Confetti height={300} />}
+        <Pop>
+          {game.winner === 'hiders' ? <Bush width={190} /> : <Mascot role={game.winner === 'hunters' ? 'hunter' : 'spectator'} size={110} />}
+        </Pop>
+        <Text style={{ color: '#fff', fontSize: 40, lineHeight: 48, fontFamily: F.display, textAlign: 'center' }}>{winner}</Text>
+        <Text style={{ color: '#fff', fontSize: 16, fontFamily: F.text, textAlign: 'center' }}>{game.end_reason ? REASON[game.end_reason] : ''}</Text>
       </Card>
 
       {players.filter((p) => p.sos && p.id !== me.id).map((p) => (
@@ -66,11 +71,12 @@ export function Results({
 
       <Card>
         <H>Hiders: how long they lasted</H>
-        {hiders.map((p) => (
-          <Row key={p.id} left={p.name} right={game.hunt_starts_at! > game.ended_at! ? '—' : `${clock(survival(p))}${p.caught_at ? '' : ' · survived'}`} />
+        {hiders.map((p, i) => (
+          <Row key={p.id} role="hider" best={i === 0 && hiders.length > 1} left={p.name}
+            right={game.hunt_starts_at! > game.ended_at! ? '—' : `${clock(survival(p))}${p.caught_at ? '' : ' survived'}`} />
         ))}
         <H>Hunters: tags</H>
-        {hunters.map((p) => <Row key={p.id} left={p.name} right={String(p.tags)} />)}
+        {hunters.map((p, i) => <Row key={p.id} role="hunter" best={i === 0 && p.tags > 0 && hunters.length > 1} left={p.name} right={String(p.tags)} />)}
       </Card>
 
       {error ? (
@@ -111,10 +117,12 @@ export function Results({
   );
 }
 
-const Row = ({ left, right }: { left: string; right: string }) => (
-  <Box style={{ flexDirection: 'row', gap: 8 }}>
-    <Text style={{ flex: 1, color: C.ink, fontSize: 15 }}>{left}</Text>
-    <Text style={{ color: C.ink, fontSize: 15, fontWeight: '800', fontVariant: ['tabular-nums'] }}>{right}</Text>
+const Row = ({ left, right, role, best }: { left: string; right: string; role?: 'hunter' | 'hider'; best?: boolean }) => (
+  <Box style={{ flexDirection: 'row', gap: 8, alignItems: 'center', minHeight: role ? 36 : 24 }}>
+    {role && <Mascot role={role} size={30} />}
+    <Text style={{ flexShrink: 1, color: C.ink, fontSize: 17, fontFamily: role ? F.display : F.text }}>{left}</Text>
+    {best && <Icon name="trophy" size={18} color={C.marigoldDeep} />}
+    <Text style={{ marginLeft: 'auto', color: C.ink, fontSize: 17, fontFamily: F.display, fontVariant: ['tabular-nums'] }}>{right}</Text>
   </Box>
 );
 
@@ -162,11 +170,11 @@ function ReplayMap({ replay, players, sos }: { replay: Replay; players: Player[]
   return (
     <Card>
       <H>Replay</H>
-      <Box style={{ height: 340, borderRadius: 12, overflow: 'hidden' }}>
+      <Box style={{ height: 340, borderRadius: 16, overflow: 'hidden', borderWidth: 3, borderColor: C.ink }}>
         <GameMap state={state} />
       </Box>
       <Box style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
-        <Button small kind="dark" label={playing ? 'Pause' : 'Play'}
+        <Button small kind="primary" label={playing ? 'Pause' : 'Play'}
           onPress={() => { if (!playing && t >= end) setT(0); setPlaying(!playing); }} />
         <Box
           accessibilityLabel="Replay position"
@@ -178,18 +186,18 @@ function ReplayMap({ replay, players, sos }: { replay: Replay; players: Player[]
           onResponderGrant={seek}
           onResponderMove={seek}
         >
-          <Box pointerEvents="none" style={{ height: 8, borderRadius: 4, backgroundColor: C.line }}>
-            <Box style={{ height: 8, borderRadius: 4, backgroundColor: C.ink, width: `${(t / end) * 100}%` }} />
+          <Box pointerEvents="none" style={{ height: 14, borderRadius: 7, backgroundColor: C.card, borderWidth: 2, borderColor: C.ink, overflow: 'hidden' }}>
+            <Box style={{ height: 10, backgroundColor: C.leaf, width: `${(t / end) * 100}%` }} />
           </Box>
         </Box>
-        <Text style={{ color: C.ink, fontWeight: '800', fontVariant: ['tabular-nums'] }}>{clock(t * 1000)}</Text>
+        <Text style={{ color: C.ink, fontFamily: F.display, fontSize: 17, fontVariant: ['tabular-nums'] }}>{clock(t * 1000)}</Text>
       </Box>
       <Box style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>
         {ids.map((id) => (
           <Pressable key={id} accessibilityRole="button" onPress={() => setOnly(only === id ? null : id)}
-            style={{ flexDirection: 'row', alignItems: 'center', gap: 6, padding: 8, borderRadius: 8, borderWidth: 2, borderColor: only === id ? C.ink : C.line }}>
+            style={{ flexDirection: 'row', alignItems: 'center', gap: 6, paddingVertical: 6, paddingHorizontal: 10, borderRadius: 99, borderWidth: 2, borderColor: only === id ? C.ink : C.line, backgroundColor: only === id ? C.card : 'transparent' }}>
             <Box style={{ width: 12, height: 12, borderRadius: 6, backgroundColor: color(id) }} />
-            <Text style={{ color: C.ink }}>{players.find((p) => p.id === id)?.name}</Text>
+            <Text style={{ color: C.ink, fontFamily: F.text }}>{players.find((p) => p.id === id)?.name}</Text>
           </Pressable>
         ))}
       </Box>

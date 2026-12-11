@@ -44,7 +44,8 @@ with sync_playwright() as p:
     browser = p.chromium.launch(executable_path="/usr/bin/google-chrome", args=["--no-sandbox"])
 
     ctx, page = phone(browser, allow_location=True)
-    expect(page.get_by_text("Practice · 2 hiding · 0 caught · 2 hunting")).to_be_visible()
+    for label in ("Practice, time left", "2 hiding", "0 caught", "2 hunting"):
+        expect(page.get_by_text(label, exact=True)).to_be_visible()
     sos_visible(page, "practice game")
     expect(page.get_by_text("Next ping in", exact=False)).to_be_visible(timeout=30000)
     expect(page.get_by_text("Kabir (computer) ·", exact=False)).to_be_visible()

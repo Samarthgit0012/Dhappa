@@ -5,7 +5,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { api } from '../api';
 import { PRACTICE_ID } from '../practice';
 import type { Fix, View } from '../types';
-import { Button, C, H, Note, P, Sheet } from '../ui';
+import { Button, C, F, H, Note, P, Sheet } from '../ui';
 
 export function Sos({
   view,
@@ -94,8 +94,9 @@ export function Sos({
 
 const x = StyleSheet.create({
   button: {
-    position: 'absolute', right: 12, width: 58, height: 44, borderRadius: 12, backgroundColor: C.hunter,
-    alignItems: 'center', justifyContent: 'center', zIndex: 1000, borderWidth: 2, borderColor: '#fff',
+    position: 'absolute', right: 12, width: 60, height: 46, borderRadius: 16, backgroundColor: C.hunter,
+    alignItems: 'center', justifyContent: 'center', zIndex: 1000, borderWidth: 3, borderColor: '#fff',
+    boxShadow: '0px 0px 0px 2px #1C1147',
   },
-  text: { color: '#fff', fontWeight: '900', fontSize: 15, letterSpacing: 1 },
+  text: { color: '#fff', fontFamily: F.display, fontSize: 17, letterSpacing: 1 },
 });

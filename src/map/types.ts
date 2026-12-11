@@ -5,7 +5,7 @@ export type MapMarker = {
   lat: number;
   lng: number;
   color: string;
-  kind: 'me' | 'hunter' | 'hider' | 'sos' | 'label';
+  kind: 'me' | 'hunter' | 'hider' | 'ping' | 'sos' | 'label';
   label?: string;
 };
 export type MapCircle = { id: string; lat: number; lng: number; r: number; color: string; dashed?: boolean };

@@ -88,8 +88,8 @@ with sync_playwright() as p:
     host.screenshot(path=f"{SHOTS}/04-lobby.png")
     host.get_by_role("button", name="Start game (3 ready)").click()
 
-    expect(host.get_by_text("You are a HUNTER")).to_be_visible()
-    expect(bilal.get_by_text("You are a HIDER")).to_be_visible()
+    expect(host.get_by_text("You’re a hunter")).to_be_visible()
+    expect(bilal.get_by_text("You’re hiding")).to_be_visible()
     sos_visible(bilal, "role reveal")
     for page in (host, bilal, charu):
         btn(page, "Got it").click()
@@ -129,7 +129,7 @@ with sync_playwright() as p:
     sos_visible(bilal, "tag prompt")
     bilal.screenshot(path=f"{SHOTS}/10-tag-prompt.png")
     btn(bilal, "Yes, I'm caught").click()
-    expect(bilal.get_by_text("WATCHING")).to_be_visible()
+    expect(bilal.get_by_text("Watching", exact=True)).to_be_visible()
     expect(host.get_by_text("Dhappa! You caught Bilal.")).to_be_visible()
 
     # SOS reaches everyone, even before the sender's phone has a location.
@@ -149,7 +149,7 @@ with sync_playwright() as p:
 
     # A refresh brings the player back into the running game.
     charu.reload()
-    expect(charu.get_by_text("HIDER")).to_be_visible()
+    expect(charu.get_by_text("Hiding", exact=True)).to_be_visible()
 
     # Let a few track points build up while people move, then run out the clock.
     for step in range(1, 5):
@@ -159,7 +159,7 @@ with sync_playwright() as p:
         forward(code, 10)
     forward(code, 1900)
     expect(host.get_by_text("Hiders win")).to_be_visible()
-    expect(host.get_by_text("30:00 · survived")).to_be_visible()
+    expect(host.get_by_text("30:00 survived")).to_be_visible()
     expect(host.get_by_label("Replay position")).to_be_visible()
     sos_visible(host, "results")
     host.screenshot(path=f"{SHOTS}/13-results.png", full_page=True)

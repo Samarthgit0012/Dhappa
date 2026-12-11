@@ -61,9 +61,10 @@ with sync_playwright() as p:
     btn(host, "Esha").click()
     btn(host, "Yes, I tagged Esha").click()
     btn(esha, "Yes, I'm caught").click()
-    expect(esha.get_by_text("HUNTER", exact=True)).to_be_visible()
+    expect(esha.get_by_text("Hunter", exact=True)).to_be_visible()
     expect(btn(esha, "I tagged someone")).to_be_enabled()
-    expect(host.get_by_text("1 hiding · 1 caught · 2 hunting")).to_be_visible()
+    for count in ("1 hiding", "1 caught", "2 hunting"):
+        expect(host.get_by_text(count, exact=True)).to_be_visible()
 
     btn(host, "Players").click()
     btn(host, "End game for everyone").click()

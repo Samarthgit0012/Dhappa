@@ -1,13 +1,14 @@
 // Safety rules and the waiting room.
 import * as Clipboard from 'expo-clipboard';
 import { useState } from 'react';
-import { Platform, Share, Text, View as Box } from 'react-native';
+import { Platform, Share, StyleSheet, Text, View as Box } from 'react-native';
 import { api } from '../api';
+import { Icon, Mascot } from '../art';
 import { WEB_URL } from '../config';
 import GameMap from '../map/GameMap';
 import { sosText } from './Game';
 import type { Fix, Settings, View } from '../types';
-import { Button, C, Card, H, Note, P, Page } from '../ui';
+import { Button, C, Card, Chip, F, H, Note, P, Page } from '../ui';
 
 const RULES = [
   'I am 18 or older.',
@@ -27,9 +28,14 @@ export function Rules({ solo, onAccept }: { solo?: boolean; onAccept: () => Prom
       footer={<Button label={busy ? 'Saving…' : 'I agree to all of these'} disabled={busy}
         onPress={() => { setBusy(true); onAccept().finally(() => setBusy(false)); }} />}
     >
-      {RULES.map((r) => (
-        <Card key={r}><P>{r}</P></Card>
-      ))}
+      <Card style={{ gap: 14 }}>
+        {RULES.map((r) => (
+          <Box key={r} style={{ flexDirection: 'row', gap: 12 }}>
+            <Icon name="shield" size={24} color={C.hider} />
+            <P style={{ flex: 1 }}>{r}</P>
+          </Box>
+        ))}
+      </Card>
       <P muted>
         {solo
           ? 'Practice runs only on this phone. Your location is not sent anywhere. You are a hunter, and computer players hide.'
@@ -39,14 +45,17 @@ export function Rules({ solo, onAccept }: { solo?: boolean; onAccept: () => Prom
   );
 }
 
-export function summary(g: Settings, players: number): string {
+export function summary(g: Settings, players: number): string[] {
   const hunters = g.hunter_count ?? Math.max(1, Math.round(players / 5));
+  const count = Math.min(hunters, Math.max(1, players - 1));
   return [
-    `${g.round_s / 60} min hunt after a ${g.head_start_s / 60} min head start`,
-    `Ping every ${g.ping_s < 60 ? `${g.ping_s} s` : `${g.ping_s / 60} min`}, ${g.fuzz_m} m circles`,
-    `${Math.min(hunters, Math.max(1, players - 1))} hunter${hunters === 1 ? '' : 's'}`,
+    `${g.round_s / 60} min hunt`,
+    `${g.head_start_s / 60} min head start`,
+    `Ping every ${g.ping_s < 60 ? `${g.ping_s} s` : `${g.ping_s / 60} min`}`,
+    `${g.fuzz_m} m circles`,
+    `${count} hunter${count === 1 ? '' : 's'}`,
     g.tag_rule === 'spectate' ? 'Tagged hiders watch' : 'Tagged hiders join the hunters',
-  ].join(' · ');
+  ];
 }
 
 export function Lobby({
@@ -122,10 +131,13 @@ export function Lobby({
         )
       }
     >
-      <Card style={{ alignItems: 'center' }}>
+      <Card style={{ alignItems: 'center', gap: 6 }}>
+        <Box style={[ticket.notch, { left: -13 }]} />
+        <Box style={[ticket.notch, { right: -13 }]} />
         <P muted>Room code</P>
-        <Text selectable style={{ fontSize: 44, fontWeight: '900', letterSpacing: 8, color: C.ink }}>{game.code}</Text>
-        <Button small kind="dark" label={copied ? 'Invite copied' : 'Invite friends'} onPress={invite} />
+        <Text selectable style={ticket.code}>{game.code}</Text>
+        <Box style={ticket.tear} />
+        <Button small icon="send" kind="dark" label={copied ? 'Invite copied' : 'Invite friends'} onPress={invite} />
       </Card>
 
       {players.filter((p) => p.sos && p.id !== me.id).map((p) => (
@@ -151,30 +163,32 @@ export function Lobby({
       )}
 
       <Button
+        icon="torch"
         kind={me.wants_hunt ? 'danger' : 'plain'}
         label={me.wants_hunt ? '✓ I want to hunt' : 'I want to hunt'}
         onPress={() => act(() => api.ready(game.id, { wantsHunt: !me.wants_hunt }))}
       />
 
-      <Card>
-        <H>Players ({players.length})</H>
+      <H>Players ({players.length})</H>
+      <Box style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
         {players.map((p) => (
-          <Box key={p.id} style={{ flexDirection: 'row', gap: 8, minHeight: 28, alignItems: 'center' }}>
-            <Text style={{ flex: 1, fontSize: 16, color: C.ink, fontWeight: p.id === me.id ? '900' : '500' }}>
-              {p.name}{p.id === me.id ? ' (you)' : ''}{p.is_host ? ' · host' : ''}{p.wants_hunt ? ' · wants to hunt' : ''}
-            </Text>
-            <Text style={{ color: p.ready ? C.hider : C.muted, fontWeight: '800' }}>
-              {p.ready ? 'Ready' : p.online ? 'Not ready' : 'Offline'}
+          <Box key={p.id} style={[ticket.player, p.id === me.id && { backgroundColor: C.marigold }, !p.ready && { opacity: 0.72 }]}>
+            <Mascot role={p.wants_hunt ? 'hunter' : p.ready ? 'hider' : 'spectator'} size={46} />
+            <Text numberOfLines={1} style={ticket.name}>{p.name}</Text>
+            <Text numberOfLines={1} style={ticket.state}>
+              {p.id === me.id ? 'You, ' : p.is_host ? 'Host, ' : ''}{p.ready ? 'ready' : p.online ? 'not ready' : 'offline'}
             </Text>
           </Box>
         ))}
-      </Card>
+      </Box>
 
       <Card>
         <H>This game</H>
-        <P>{summary(game, players.length)}</P>
+        <Box style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>
+          {summary(game, players.length).map((fact) => <Chip key={fact} label={fact} />)}
+        </Box>
         {game.zone && (
-          <Box style={{ height: 200, borderRadius: 12, overflow: 'hidden' }}>
+          <Box style={{ height: 200, borderRadius: 16, overflow: 'hidden', borderWidth: 3, borderColor: C.ink }}>
             <GameMap state={{ zone: game.zone, fitKey: JSON.stringify(game.zone) }} />
           </Box>
         )}
@@ -182,3 +196,12 @@ export function Lobby({
     </Page>
   );
 }
+
+const ticket = StyleSheet.create({
+  notch: { position: 'absolute', top: '56%', width: 26, height: 26, borderRadius: 13, backgroundColor: C.sky, borderWidth: 3, borderColor: C.ink },
+  code: { fontSize: 50, lineHeight: 64, fontFamily: F.display, letterSpacing: 9, color: C.ink, marginRight: -9 },
+  tear: { alignSelf: 'stretch', borderTopWidth: 3, borderStyle: 'dashed', borderColor: C.line, marginVertical: 6, marginHorizontal: 12 },
+  player: { flexBasis: '31%', flexGrow: 1, maxWidth: '32%', alignItems: 'center', paddingVertical: 8, paddingHorizontal: 4, borderRadius: 18, borderWidth: 3, borderBottomWidth: 5, borderColor: C.ink, backgroundColor: C.paper },
+  name: { fontFamily: F.display, fontSize: 16, color: C.ink, maxWidth: '100%' },
+  state: { fontFamily: F.text, fontSize: 12, color: C.ink, maxWidth: '100%' },
+});

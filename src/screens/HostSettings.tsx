@@ -6,7 +6,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { api } from '../api';
 import GameMap from '../map/GameMap';
 import type { Fix, Game, LatLng, Settings, TagRule } from '../types';
-import { Button, C, Card, Choice, H, Note, P, Page, Stepper } from '../ui';
+import { Button, C, Card, Choice, F, H, Note, P, Page, Stepper } from '../ui';
 
 export const SAVED_SETTINGS = 'dhappa.settings';
 const clamp = (v: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, v));
@@ -92,13 +92,13 @@ export function HostSettings({ game, fix, onDone }: { game: Game; fix: Fix | nul
   if (editingMap) {
     return (
       <View style={{ flex: 1, paddingTop: insets.top }}>
-        <Text style={{ fontSize: 20, fontWeight: '900', color: C.ink, padding: 16, paddingRight: 80 }}>
+        <Text style={{ fontSize: 21, lineHeight: 27, fontFamily: F.display, color: C.paper, padding: 16, paddingRight: 84 }}>
           {shape === 'circle' ? 'Tap the centre of the zone' : 'Tap each corner in order'}
         </Text>
         <View style={{ flex: 1 }}>
           <GameMap state={map} onTap={tap} />
         </View>
-        <View style={{ padding: 12, paddingBottom: 12 + insets.bottom, gap: 8 }}>
+        <View style={{ padding: 12, paddingBottom: 12 + insets.bottom, gap: 10, backgroundColor: C.paper, borderTopWidth: 4, borderColor: C.ink }}>
           {mapControls}
           <Button label="Use this zone" disabled={!zone} onPress={() => setEditingMap(false)} />
           <Button small kind="plain" label="Back" onPress={() => (game.zone ? setEditingMap(false) : onDone())} />
@@ -114,7 +114,7 @@ export function HostSettings({ game, fix, onDone }: { game: Game; fix: Fix | nul
       <Card>
         <H>Play zone</H>
         <P muted>Keep it inside the park, away from roads and water.</P>
-        <View style={{ height: 180, borderRadius: 12, overflow: 'hidden' }}>
+        <View style={{ height: 180, borderRadius: 16, overflow: 'hidden', borderWidth: 3, borderColor: C.ink }}>
           <GameMap state={{ zone, fitKey: JSON.stringify(zone), center: circleCenter }} />
         </View>
         <Button small kind="dark" label="Edit zone on map" onPress={() => setEditingMap(true)} />
