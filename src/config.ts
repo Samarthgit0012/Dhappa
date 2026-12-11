@@ -5,7 +5,7 @@ export const SUPABASE_URL = process.env.EXPO_PUBLIC_SUPABASE_URL || 'https://gqz
 export const SUPABASE_KEY = process.env.EXPO_PUBLIC_SUPABASE_KEY || 'sb_publishable_fIP4pRZMk1-Hxwymasbudw_gcz2o32k';
 
 // Where the web version is hosted. Used in invite messages and as the map's referrer.
-export const WEB_URL = process.env.EXPO_PUBLIC_WEB_URL || 'https://samarthgit0012.github.io/dhappa/';
+export const WEB_URL = process.env.EXPO_PUBLIC_WEB_URL || 'https://samarthgit0012.github.io/Dhappa/';
 
 export const SYNC_MS = { lobby: 3000, running: 4000, ended: 8000 } as const;
 export const ZONE_GRACE_S = 60;

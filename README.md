@@ -18,7 +18,7 @@ The app contains only the Supabase *publishable* key, which is meant to be publi
 
 ## Where to get it
 
-- Web (iPhone or Android): `https://<owner>.github.io/dhappa/`
+- Web (iPhone or Android): https://samarthgit0012.github.io/Dhappa/ (the capital D matters)
 - Android APK: the **android-test** release. It is signed with a debug key, for testing only.
 
 ## How it works
