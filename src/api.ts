@@ -4,7 +4,7 @@ import { AppState, Platform } from 'react-native';
 import { SUPABASE_KEY, SUPABASE_URL } from './config';
 import { GameError } from './errors';
 import * as practice from './practice';
-import type { Fix, Replay, Settings, View } from './types';
+import type { Fix, Replay, Settings, Team, View } from './types';
 
 const supabase = createClient(SUPABASE_URL, SUPABASE_KEY, {
   auth: { storage: AsyncStorage, persistSession: true, autoRefreshToken: true, detectSessionInUrl: false },
@@ -77,6 +77,8 @@ export const api = {
   sync: (game: string, fix: Fix | null) =>
     solo(game) ? practice.sync(fix) : call<View>('sync', { p_game: game, p_lat: fix?.lat ?? null, p_lng: fix?.lng ?? null, p_acc: fix?.acc ?? null }),
   claimTag: (game: string, hider: string) => solo(game) ? practice.claimTag(hider) : call<void>('claim_tag', { p_game: game, p_hider: hider }),
+  fire: (game: string) => call<{ result: 'ASKED' | 'NO_TARGET'; target?: string }>('fire', { p_game: game }),
+  setTeam: (game: string, team: Team) => call<void>('set_team', { p_game: game, p_team: team }),
   answerTag: (claim: string, yes: boolean) => call<void>('answer_tag', { p_claim: claim, p_yes: yes }),
   sos: (game: string, on: boolean, fix: Fix | null) =>
     solo(game) ? practice.sos(on) : call<void>('set_sos', { p_game: game, p_on: on, p_lat: fix?.lat ?? null, p_lng: fix?.lng ?? null, p_acc: fix?.acc ?? null }),

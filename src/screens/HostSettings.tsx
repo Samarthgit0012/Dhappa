@@ -5,12 +5,14 @@ import { Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { api } from '../api';
 import GameMap from '../map/GameMap';
-import type { Fix, Game, LatLng, Settings, TagRule } from '../types';
+import { TEAM } from '../scope/types';
+import type { Fix, Game, GameMode, LatLng, Settings, TagRule, Team } from '../types';
 import { Button, C, Card, Choice, F, H, Note, P, Page, Stepper } from '../ui';
 
 export const SAVED_SETTINGS = 'dhappa.settings';
 const clamp = (v: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, v));
 const PINGS = [30, 60, 120, 180, 240, 300, 420, 600];
+const COLOUR_OPTIONS = (['red', 'green', 'blue'] as const).map((t) => ({ value: t, label: TEAM[t].label }));
 
 export function HostSettings({ game, fix, onDone }: { game: Game; fix: Fix | null; onDone: () => void }) {
   const insets = useSafeAreaInsets();
@@ -25,6 +27,11 @@ export function HostSettings({ game, fix, onDone }: { game: Game; fix: Fix | nul
   const [hunters, setHunters] = useState(game.hunter_count ?? 0); // 0 = automatic
   const [rule, setRule] = useState<TagRule>(game.tag_rule);
   const [fuzz, setFuzz] = useState(game.fuzz_m);
+  const [mode, setMode] = useState<GameMode>(game.mode);
+  const [respawn, setRespawn] = useState(game.respawn_s);
+  const [teamA, setTeamA] = useState<Team>(game.team_a);
+  const [teamB, setTeamB] = useState<Team>(game.team_b);
+  const scope = mode === 'scope';
   const [editingMap, setEditingMap] = useState(!game.zone);
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
@@ -58,7 +65,10 @@ export function HostSettings({ game, fix, onDone }: { game: Game; fix: Fix | nul
     if (!zone) return setError(shape === 'polygon' ? 'Tap at least 3 corners on the map.' : 'Tap the map to place the zone.');
     setBusy(true);
     setError('');
-    const rest = { round_s: round, head_start_s: head, ping_s: ping, hunter_count: hunters || null, tag_rule: rule, fuzz_m: fuzz };
+    const rest = {
+      round_s: round, head_start_s: head, ping_s: ping, hunter_count: hunters || null, tag_rule: rule, fuzz_m: fuzz,
+      mode, respawn_s: respawn, team_a: teamA, team_b: teamB,
+    };
     try {
       await api.settings(game.id, { zone, ...rest });
       await AsyncStorage.setItem(SAVED_SETTINGS, JSON.stringify(rest));
@@ -120,24 +130,50 @@ export function HostSettings({ game, fix, onDone }: { game: Game; fix: Fix | nul
         <Button small kind="dark" label="Edit zone on map" onPress={() => setEditingMap(true)} />
       </Card>
       <Card>
-        <Stepper label="Hunt length" value={`${round / 60} min`}
-          onLess={() => setRound(clamp(round - 300, 300, 5400))} onMore={() => setRound(clamp(round + 300, 300, 5400))} />
-        <Stepper label="Head start" value={`${head / 60} min`}
-          onLess={() => setHead(clamp(head - 60, 60, 900))} onMore={() => setHead(clamp(head + 60, 60, 900))} />
-        <Stepper label="Ping every" value={ping < 60 ? `${ping} s` : `${ping / 60} min`}
-          onLess={() => setPing([...PINGS].reverse().find((p) => p < ping) ?? ping)}
-          onMore={() => setPing(PINGS.find((p) => p > ping) ?? ping)} />
-        <Stepper label="Hunters" value={hunters ? String(hunters) : 'Auto'}
-          onLess={() => setHunters(clamp(hunters - 1, 0, 12))} onMore={() => setHunters(clamp(hunters + 1, 0, 12))} />
+        <H>Game type</H>
+        <Choice options={[{ value: 'manhunt', label: 'Manhunt' }, { value: 'scope', label: 'Scope' }]} value={mode} onChange={setMode} />
+        <P muted>
+          {scope
+            ? 'Two teams wear coloured lights. Aim the phone camera at an enemy light and press FIRE. Best at dusk or after dark.'
+            : 'Hunters find the hiders. Hiders get fuzzy ping circles.'}
+        </P>
       </Card>
       <Card>
-        <H>Tagged hiders</H>
-        <Choice options={[{ value: 'spectate', label: 'Watch' }, { value: 'join_hunters', label: 'Join hunters' }]}
-          value={rule} onChange={setRule} />
-        <H>Ping circle size</H>
-        <Choice options={[{ value: 50, label: '50 m' }, { value: 75, label: '75 m' }, { value: 120, label: '120 m' }]}
-          value={fuzz} onChange={setFuzz} />
+        <Stepper label={scope ? 'Game length' : 'Hunt length'} value={`${round / 60} min`}
+          onLess={() => setRound(clamp(round - 300, 300, 5400))} onMore={() => setRound(clamp(round + 300, 300, 5400))} />
+        <Stepper label={scope ? 'Get-ready time' : 'Head start'} value={`${head / 60} min`}
+          onLess={() => setHead(clamp(head - 60, 60, 900))} onMore={() => setHead(clamp(head + 60, 60, 900))} />
+        {scope ? (
+          <Stepper label="Back in after a hit" value={`${respawn} s`}
+            onLess={() => setRespawn(clamp(respawn - 5, 5, 120))} onMore={() => setRespawn(clamp(respawn + 5, 5, 120))} />
+        ) : (
+          <>
+            <Stepper label="Ping every" value={ping < 60 ? `${ping} s` : `${ping / 60} min`}
+              onLess={() => setPing([...PINGS].reverse().find((p) => p < ping) ?? ping)}
+              onMore={() => setPing(PINGS.find((p) => p > ping) ?? ping)} />
+            <Stepper label="Hunters" value={hunters ? String(hunters) : 'Auto'}
+              onLess={() => setHunters(clamp(hunters - 1, 0, 12))} onMore={() => setHunters(clamp(hunters + 1, 0, 12))} />
+          </>
+        )}
       </Card>
+      {scope ? (
+        <Card>
+          <H>First team light</H>
+          <Choice options={COLOUR_OPTIONS} value={teamA} onChange={(c) => { if (c === teamB) setTeamB(teamA); setTeamA(c); }} />
+          <H>Second team light</H>
+          <Choice options={COLOUR_OPTIONS} value={teamB} onChange={(c) => { if (c === teamA) setTeamA(teamB); setTeamB(c); }} />
+          <P muted>Red and green are easiest for the camera. Everyone needs a light in their team colour.</P>
+        </Card>
+      ) : (
+        <Card>
+          <H>Tagged hiders</H>
+          <Choice options={[{ value: 'spectate', label: 'Watch' }, { value: 'join_hunters', label: 'Join hunters' }]}
+            value={rule} onChange={setRule} />
+          <H>Ping circle size</H>
+          <Choice options={[{ value: 50, label: '50 m' }, { value: 75, label: '75 m' }, { value: 120, label: '120 m' }]}
+            value={fuzz} onChange={setFuzz} />
+        </Card>
+      )}
     </Page>
   );
 }

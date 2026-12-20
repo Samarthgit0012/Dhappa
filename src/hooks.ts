@@ -83,6 +83,7 @@ export function useGame(gameId: string | null, fixRef: { current: Fix | null }, 
     let again = false;
     let status: keyof typeof SYNC_MS = 'lobby';
     let share = false; // send my location only while playing, or while my SOS is on
+    let scope = false; // Scope games sync faster: a hit has to be answered within seconds
 
     const run = async () => {
       if (!alive) return;
@@ -99,6 +100,7 @@ export function useGame(gameId: string | null, fixRef: { current: Fix | null }, 
         if (!alive) return;
         offset.current = next.server_now - (sent + Date.now()) / 2;
         status = next.game.status;
+        scope = next.game.mode === 'scope';
         share = next.me.sos || (status === 'running' && next.me.state === 'active' && next.me.role !== 'spectator');
         setView(next);
         setSyncedAt(Date.now());
@@ -119,7 +121,7 @@ export function useGame(gameId: string | null, fixRef: { current: Fix | null }, 
         again = false;
         run();
       } else {
-        timer = setTimeout(run, SYNC_MS[status]);
+        timer = setTimeout(run, scope && status === 'running' ? SYNC_MS.scope : SYNC_MS[status]);
       }
     };
     kick.current = () => void run();

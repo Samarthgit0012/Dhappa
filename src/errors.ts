@@ -19,6 +19,13 @@ const MESSAGES: Record<string, string> = {
   TOO_SOON: 'They said no. Wait 30 seconds before trying again.',
   ALREADY_SETTLED: 'That tag was already settled.',
   NOT_IN_GAME: 'You are no longer in that game.',
+  NOT_SCOPE: 'That only works in Scope games.',
+  NOT_FIGHTING: 'Shooting opens when the get-ready time ends.',
+  YOU_ARE_DOWN: 'You are down. Wait for your respawn.',
+  TOO_FAST: 'Easy. Wait a moment between shots.',
+  NO_FIX: 'No fresh GPS fix yet. Wait a few seconds in the open.',
+  NEED_BOTH_TEAMS: 'Both teams need at least one ready player.',
+  BAD_TEAM: 'That is not a team in this game.',
 };
 
 export class GameError extends Error {

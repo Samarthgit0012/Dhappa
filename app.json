@@ -57,6 +57,9 @@
             ]
           }
         ]
+      },
+      "infoPlist": {
+        "NSCameraUsageDescription": "Scope games use the camera to spot the coloured light of a player on the other team. Pictures are looked at on your phone and are never saved or sent."
       }
     },
     "android": {
@@ -73,6 +76,9 @@
         "android.permission.SYSTEM_ALERT_WINDOW",
         "android.permission.READ_EXTERNAL_STORAGE",
         "android.permission.WRITE_EXTERNAL_STORAGE"
+      ],
+      "permissions": [
+        "android.permission.CAMERA"
       ]
     },
     "web": {

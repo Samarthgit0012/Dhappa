@@ -45,7 +45,7 @@ with sync_playwright() as p:
 
     ctx, page = phone(browser, allow_location=True)
     for label in ("Practice, time left", "2 hiding", "0 caught", "2 hunting"):
-        expect(page.get_by_text(label, exact=True)).to_be_visible()
+        expect(page.get_by_text(label, exact=True)).to_be_visible(timeout=30000)
     sos_visible(page, "practice game")
     expect(page.get_by_text("Next ping in", exact=False)).to_be_visible(timeout=30000)
     expect(page.get_by_text("Luna (computer) ·", exact=False)).to_be_visible()

@@ -7,7 +7,8 @@ import { Avatar, Icon } from '../art';
 import { WEB_URL } from '../config';
 import GameMap from '../map/GameMap';
 import { sosText } from './Game';
-import type { Fix, Settings, View } from '../types';
+import { TEAM } from '../scope/types';
+import type { Fix, Settings, Team, View } from '../types';
 import { Button, C, Card, Chip, F, H, Note, P, Page, shout } from '../ui';
 
 const RULES = [
@@ -46,6 +47,15 @@ export function Rules({ solo, onAccept }: { solo?: boolean; onAccept: () => Prom
 }
 
 export function summary(g: Settings, players: number): string[] {
+  if (g.mode === 'scope') {
+    return [
+      'Scope game',
+      `${TEAM[g.team_a].label} vs ${TEAM[g.team_b].label}`,
+      `${g.round_s / 60} min game`,
+      `${g.head_start_s / 60} min get ready`,
+      `Back in after ${g.respawn_s} s`,
+    ];
+  }
   const hunters = g.hunter_count ?? Math.max(1, Math.round(players / 5));
   const count = Math.min(hunters, Math.max(1, players - 1));
   return [
@@ -80,6 +90,8 @@ export function Lobby({
   const [problem, setProblem] = useState('');
   const [copied, setCopied] = useState(false);
   const readyCount = players.filter((p) => p.ready).length;
+  const scope = game.mode === 'scope';
+  const teamCount = (t: Team) => players.filter((p) => p.team === t).length;
 
   const act = async (fn: () => Promise<unknown>) => {
     setProblem('');
@@ -159,21 +171,40 @@ export function Lobby({
         <Note>Waiting for GPS. Step into the open sky.</Note>
       )}
 
-      <Button
-        icon="hunt"
-        kind={me.wants_hunt ? 'danger' : 'plain'}
-        label={me.wants_hunt ? '✓ I want to hunt' : 'I want to hunt'}
-        onPress={() => act(() => api.ready(game.id, { wantsHunt: !me.wants_hunt }))}
-      />
+      {scope ? (
+        <Card>
+          <H>Pick your team</H>
+          <Box style={{ flexDirection: 'row', gap: 10 }}>
+            {([game.team_a, game.team_b] as const).map((t) => (
+              <Button key={t} style={{ flex: 1 }} kind={me.team === t ? 'primary' : 'plain'}
+                label={`${me.team === t ? '✓ ' : ''}${TEAM[t].label} (${teamCount(t)})`}
+                onPress={() => act(() => api.setTeam(game.id, t))} />
+            ))}
+          </Box>
+          {me.team && (
+            <P>
+              You wear a {TEAM[me.team].label.toLowerCase()} light, such as a small clip-on LED on your chest or cap.
+              You hunt the {TEAM[me.team === game.team_a ? game.team_b : game.team_a].label.toLowerCase()} lights with your phone camera.
+            </P>
+          )}
+        </Card>
+      ) : (
+        <Button
+          icon="hunt"
+          kind={me.wants_hunt ? 'danger' : 'plain'}
+          label={me.wants_hunt ? '✓ I want to hunt' : 'I want to hunt'}
+          onPress={() => act(() => api.ready(game.id, { wantsHunt: !me.wants_hunt }))}
+        />
+      )}
 
       <H>Players ({players.length})</H>
       <Box style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
         {players.map((p) => (
           <Box key={p.id} style={[ticket.player, p.id === me.id && { backgroundColor: C.marigold }]}>
-            <Avatar name={p.name} side={p.wants_hunt ? 'hunter' : p.ready ? 'hider' : 'spectator'} size={54} />
+            <Avatar name={p.name} side={scope && p.team ? p.team : p.wants_hunt ? 'hunter' : p.ready ? 'hider' : 'spectator'} size={54} />
             <Text numberOfLines={1} style={ticket.name}>{p.name}</Text>
             <Text numberOfLines={1} style={ticket.state}>
-              {p.id === me.id ? 'You, ' : p.is_host ? 'Host, ' : ''}{p.ready ? 'ready' : p.online ? 'not ready' : 'offline'}
+              {p.id === me.id ? 'You, ' : p.is_host ? 'Host, ' : ''}{scope && p.team ? `${TEAM[p.team].label}, ` : ''}{p.ready ? 'ready' : p.online ? 'not ready' : 'offline'}
             </Text>
           </Box>
         ))}

@@ -3,7 +3,9 @@ export type Zone =
   | { type: 'circle'; center: LatLng; radius: number }
   | { type: 'polygon'; points: LatLng[] };
 
-export type Role = 'hunter' | 'hider' | 'spectator';
+export type Role = 'hunter' | 'hider' | 'spectator' | 'fighter';
+export type Team = 'red' | 'green' | 'blue';
+export type GameMode = 'manhunt' | 'scope';
 export type PlayerState = 'active' | 'tagged' | 'out' | 'left';
 export type TagRule = 'spectate' | 'join_hunters';
 
@@ -15,6 +17,10 @@ export type Settings = {
   hunter_count: number | null;
   tag_rule: TagRule;
   fuzz_m: number;
+  mode: GameMode;
+  respawn_s: number;
+  team_a: Team;
+  team_b: Team;
 };
 
 export type Game = Settings & {
@@ -26,15 +32,17 @@ export type Game = Settings & {
   ends_at: number | null;
   next_ping_at: number | null;
   ended_at: number | null;
-  winner: 'hunters' | 'hiders' | null;
-  end_reason: 'all_caught' | 'no_hunters' | 'time_up' | 'host_ended' | null;
+  winner: 'hunters' | 'hiders' | Team | 'tie' | null;
+  end_reason: 'all_caught' | 'no_hunters' | 'time_up' | 'host_ended' | 'team_empty' | null;
+  score_a: number;
+  score_b: number;
 };
 
 export type Player = {
   id: string;
   name: string;
   role: Role | null;
-  start_role: 'hunter' | 'hider' | null;
+  start_role: 'hunter' | 'hider' | 'fighter' | null;
   state: PlayerState;
   is_host: boolean;
   wants_hunt: boolean;
@@ -43,18 +51,23 @@ export type Player = {
   sos: boolean;
   caught_at: number | null;
   tags: number;
+  team: Team | null;
+  out_until: number | null;
+  deaths: number;
 };
 
 export type Me = {
   id: string;
   role: Role | null;
-  start_role: 'hunter' | 'hider' | null;
+  start_role: 'hunter' | 'hider' | 'fighter' | null;
   state: PlayerState;
   is_host: boolean;
   wants_hunt: boolean;
   rules_accepted: boolean;
   outside_since: number | null;
   sos: boolean;
+  team: Team | null;
+  out_until: number | null;
 };
 
 export type Position = { id: string; lat: number; lng: number; acc: number | null; at: number };

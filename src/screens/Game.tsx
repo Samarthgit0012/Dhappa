@@ -25,6 +25,8 @@ const ago = (ms: number) => (ms < 60000 ? `${Math.max(0, Math.round(ms / 1000))}
 export function describe(e: GameEvent, name: (id: string | null) => string): string | null {
   switch (e.kind) {
     case 'tag': return `${name(e.other_id)} tagged ${name(e.player_id)}`;
+    case 'hit': return `${name(e.other_id)} hit ${name(e.player_id)}`;
+    case 'respawn': return `${name(e.player_id)} is back in`;
     case 'tag_rejected': return `${name(e.player_id)} says ${name(e.other_id)} missed`;
     case 'out_zone': return `${name(e.player_id)} left the zone and is out`;
     case 'left': return `${name(e.player_id)} left the game`;
@@ -63,7 +65,7 @@ export function Game({
   const insets = useSafeAreaInsets();
   const now = serverNow();
   const { game, me, players } = view;
-  const role = me.role ?? 'spectator';
+  const role = me.role === 'hunter' || me.role === 'hider' ? me.role : 'spectator'; // Scope games use ScopeGame
   const solo = game.id === PRACTICE_ID;
   const byId = new Map(players.map((p) => [p.id, p]));
   const name = (id: string | null) => (id ? byId.get(id)?.name ?? 'Someone' : 'Someone');

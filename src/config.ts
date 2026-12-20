@@ -7,7 +7,7 @@ export const SUPABASE_KEY = process.env.EXPO_PUBLIC_SUPABASE_KEY || 'sb_publisha
 // Where the web version is hosted. Used in invite messages and as the map's referrer.
 export const WEB_URL = process.env.EXPO_PUBLIC_WEB_URL || 'https://samarthgit0012.github.io/Dhappa/';
 
-export const SYNC_MS = { lobby: 3000, running: 4000, ended: 8000 } as const;
+export const SYNC_MS = { lobby: 3000, running: 4000, ended: 8000, scope: 2000 } as const;
 export const ZONE_GRACE_S = 60;
 // The policy page is only published once it names a contact (see README), so the app only links to it then.
 export const POLICY_PUBLISHED = false;

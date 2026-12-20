@@ -132,13 +132,13 @@ function view(s: State, now: number): View {
   const players: Player[] = [
     {
       ...base, id: 'you', name: myName, role: 'hunter', start_role: 'hunter', state: 'active', is_host: true,
-      sos: s.sos, caught_at: null, tags: Object.keys(s.caught).length,
+      sos: s.sos, caught_at: null, tags: Object.keys(s.caught).length, team: null, out_until: null, deaths: 0,
     },
     ...BOTS.map((b): Player => ({
       ...base, id: b.id, name: b.name, start_role: b.role,
       role: s.caught[b.id] ? 'spectator' : b.role,
       state: s.caught[b.id] ? 'tagged' : 'active',
-      caught_at: s.caught[b.id] ?? null, tags: 0,
+      caught_at: s.caught[b.id] ?? null, tags: 0, team: null, out_until: null, deaths: 0,
     })),
   ];
   const claim = s.claim && (s.claim.status === 'pending' || now - (s.claim.resolved_at ?? 0) < 15_000) ? s.claim : null;
@@ -148,13 +148,14 @@ function view(s: State, now: number): View {
       id: PRACTICE_ID, code: 'PRACTICE', status: s.ended ? 'ended' : running ? 'running' : 'lobby',
       zone: zoneOf(s), round_s: ROUND_MS / 1000, head_start_s: HEAD_MS / 1000, ping_s: PING_MS / 1000,
       hunter_count: 2, tag_rule: 'spectate', fuzz_m: FUZZ_M,
+      mode: 'manhunt', respawn_s: 20, team_a: 'red', team_b: 'green', score_a: 0, score_b: 0,
       started_at: s.startedAt, hunt_starts_at: huntStarts, ends_at: huntStarts === null ? null : huntStarts + ROUND_MS,
       next_ping_at: running ? s.nextPing : null, ended_at: s.ended?.at ?? null,
       winner: s.ended?.winner ?? null, end_reason: s.ended?.reason ?? null,
     },
     me: {
       id: 'you', role: 'hunter', start_role: 'hunter', state: 'active', is_host: true, wants_hunt: true,
-      rules_accepted: s.startedAt !== null, outside_since: s.outsideSince, sos: s.sos,
+      rules_accepted: s.startedAt !== null, outside_since: s.outsideSince, sos: s.sos, team: null, out_until: null,
     },
     players,
     positions: running && s.centre

@@ -4,6 +4,7 @@ import { Image, ImageBackground, View, type StyleProp, type ViewStyle } from 're
 import Svg, { Path } from 'react-native-svg';
 import { ICONS, type IconName } from './icons';
 import { animalFor } from './animals';
+import { TEAM } from './scope/types';
 import { C } from './theme';
 
 export type { IconName };
@@ -41,8 +42,8 @@ const ART = {
   zebra: require('../assets/animals/zebra.png'),
 };
 
-export type Side = 'hunter' | 'hider' | 'spectator';
-const RING = { hunter: C.hunter, hider: C.leaf, spectator: C.spectator };
+export type Side = 'hunter' | 'hider' | 'spectator' | 'red' | 'green' | 'blue';
+const RING = { hunter: C.hunter, hider: C.leaf, spectator: C.spectator, red: TEAM.red.hex, green: TEAM.green.hex, blue: TEAM.blue.hex };
 
 /** A player's animal. Give a side to put it on a round token ringed in that side's colour. */
 export function Avatar({ name, side, size = 48, style }: { name: string; side?: Side; size?: number; style?: StyleProp<ViewStyle> }) {

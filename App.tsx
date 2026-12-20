@@ -12,6 +12,7 @@ import { keepScreenOn } from './src/device/keepAwake';
 import { useGame, useLocation } from './src/hooks';
 import * as practice from './src/practice';
 import { Game } from './src/screens/Game';
+import { ScopeGame } from './src/screens/ScopeGame';
 import { HostSettings, SAVED_SETTINGS } from './src/screens/HostSettings';
 import { AgeGate, Home, HowTo, Privacy } from './src/screens/Intro';
 import { Lobby, Rules } from './src/screens/Lobby';
@@ -54,7 +55,9 @@ function Dhappa() {
 
   const status = view?.game.status;
   const playing = status === 'running' && view!.me.state === 'active' && view!.me.role !== 'spectator';
-  const needGps = !!view && (sosOpen || view.me.sos || (status === 'lobby' ? view.me.rules_accepted : playing));
+  // A downed Scope player keeps GPS on so the first fix after respawning is fresh.
+  const downed = status === 'running' && view!.game.mode === 'scope' && view!.me.state === 'tagged';
+  const needGps = !!view && (sosOpen || view.me.sos || (status === 'lobby' ? view.me.rules_accepted : playing || downed));
   useEffect(() => setWantGps(needGps), [needGps]);
 
   const stayAwake = status === 'lobby' || status === 'running' || !!view?.me.sos;
@@ -175,6 +178,11 @@ function Dhappa() {
           onSettings={() => setPage('settings')} onChanged={refresh} />
       );
     }
+  } else if (view.game.status === 'running' && view.game.mode === 'scope') {
+    screen = (
+      <ScopeGame key={gameId} view={view} fix={gps.fix} gpsDenied={gps.denied} error={error} syncedAt={syncedAt}
+        serverNow={serverNow} onRetryGps={gps.retry} onChanged={refresh} />
+    );
   } else if (view.game.status === 'running') {
     screen = (
       <Game key={gameId} view={view} fix={gps.fix} gpsDenied={gps.denied} error={error} syncedAt={syncedAt}
