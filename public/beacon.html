@@ -1,0 +1,293 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0b0f14">
+<meta name="robots" content="noindex">
+<title>Dhappa light test</title>
+<style>
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { margin: 0; height: 100%; background: #0b0f14; color: #eef2f6;
+    font: 16px/1.45 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+  body { overflow: hidden; }
+  [hidden] { display: none !important; }
+  button { font: inherit; color: inherit; border: 0; cursor: pointer; }
+  h1 { font-size: 26px; line-height: 1.15; margin: 0 0 6px; }
+  p { margin: 0 0 12px; }
+  .muted { color: #9aa8b6; }
+
+  #start { height: 100%; overflow-y: auto; padding: max(20px, env(safe-area-inset-top)) 20px 28px; max-width: 520px; margin: 0 auto; }
+  ol { padding-left: 20px; margin: 0 0 18px; }
+  li { margin-bottom: 8px; }
+  .big { display: block; width: 100%; padding: 16px; border-radius: 14px; font-weight: 650; font-size: 18px; margin-bottom: 10px; }
+  .go { background: #19c37d; color: #04130c; }
+  .alt { background: #1c2733; }
+  #err { color: #ff8a80; margin-top: 10px; }
+
+  #cam { position: fixed; inset: 0; background: #000; }
+  video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+  #box { position: absolute; left: 50%; top: 42%; transform: translate(-50%, -50%);
+    border: 2px solid rgba(255,255,255,.85); border-radius: 6px; pointer-events: none; }
+  #box::before, #box::after { content: ""; position: absolute; background: rgba(255,255,255,.85); }
+  #box::before { left: 50%; top: -14px; bottom: -14px; width: 2px; margin-left: -1px; }
+  #box::after { top: 50%; left: -14px; right: -14px; height: 2px; margin-top: -1px; }
+  #box.hit { border-color: #19c37d; box-shadow: 0 0 0 4px rgba(25,195,125,.45); }
+  #box.miss { border-color: #ff5a4d; box-shadow: 0 0 0 4px rgba(255,90,77,.4); }
+  #top { position: absolute; left: 0; right: 0; top: 0; padding: max(10px, env(safe-area-inset-top)) 12px 10px;
+    display: flex; gap: 8px; align-items: center; background: linear-gradient(#000a, #0000); }
+  .chip { padding: 9px 14px; border-radius: 999px; background: #0008; border: 2px solid transparent; font-weight: 600; }
+  .chip.on { border-color: #fff; background: #000c; }
+  .sw { display: inline-block; width: 12px; height: 12px; border-radius: 50%; margin-right: 6px; vertical-align: -1px; }
+  #dot { margin-left: auto; padding: 9px 12px; border-radius: 999px; background: #0008; font-size: 14px; }
+  #dot i { display: inline-block; width: 10px; height: 10px; border-radius: 50%; background: #55606b; margin-right: 6px; }
+  #dot.on i { background: #19c37d; box-shadow: 0 0 8px #19c37d; }
+  #bottom { position: absolute; left: 0; right: 0; bottom: 0; padding: 10px 12px max(14px, env(safe-area-inset-bottom));
+    background: linear-gradient(#0000, #000c 40%); }
+  #dists { display: flex; gap: 8px; justify-content: center; margin-bottom: 12px; flex-wrap: wrap; }
+  #msg { text-align: center; min-height: 44px; font-size: 15px; margin-bottom: 8px; text-shadow: 0 1px 3px #000; }
+  #msg b { font-size: 20px; }
+  #row { display: flex; gap: 10px; align-items: center; }
+  #fire { flex: 1; padding: 20px; border-radius: 16px; background: #ff4d3d; font-size: 22px; font-weight: 800; letter-spacing: .02em; }
+  #fire:active { transform: scale(.98); background: #e03a2b; }
+  .side { padding: 16px 14px; border-radius: 14px; background: #1c2733d9; font-weight: 600; }
+
+  #res { position: fixed; inset: 0; background: #0b0f14; padding: max(16px, env(safe-area-inset-top)) 18px 24px; overflow-y: auto; z-index: 5; }
+  table { width: 100%; border-collapse: collapse; margin: 10px 0 16px; }
+  td, th { text-align: left; padding: 8px 6px; border-bottom: 1px solid #243140; }
+  th { color: #9aa8b6; font-weight: 500; }
+  #raw { width: 100%; height: 120px; background: #121a23; color: #cfe0ee; border: 1px solid #243140; border-radius: 10px; padding: 8px; font: 12px/1.4 ui-monospace, Menlo, monospace; }
+
+  #light { position: fixed; inset: 0; display: flex; flex-direction: column; justify-content: flex-end; z-index: 4; }
+  #light .bar { padding: 12px 12px max(14px, env(safe-area-inset-bottom)); display: flex; gap: 8px; justify-content: center; background: #0006; }
+  #light .chip { background: #000a; }
+</style>
+</head>
+<body>
+
+<main id="start">
+  <h1>Light test</h1>
+  <p class="muted">Can a phone camera spot a friend's coloured light at night? This takes about 10 minutes and uses nothing but two phones.</p>
+  <ol>
+    <li>Friend taps <b>Be the light</b> and holds their phone toward you at full screen brightness. A small clip-on LED works too.</li>
+    <li>You tap <b>Aim and fire</b>, pick the same colour and a distance, and put the box on their light.</li>
+    <li>Tap Fire. Try 5, 10, 20 and 30 m, and also fire with <b>No light</b> in front of you.</li>
+    <li>Tap <b>Results</b>, then Copy, and send it back.</li>
+  </ol>
+  <button class="big go" id="aim">Aim and fire</button>
+  <button class="big alt" id="be">Be the light</button>
+  <p id="err"></p>
+  <p class="muted" style="font-size:13px">Nothing leaves your phone: the camera picture is checked on the phone and never saved or sent.</p>
+</main>
+
+<section id="cam" hidden>
+  <video id="v" playsinline muted autoplay></video>
+  <div id="box"></div>
+  <div id="top">
+    <button class="chip on" data-c="red"><span class="sw" style="background:#ff3b30"></span>Red</button>
+    <button class="chip" data-c="green"><span class="sw" style="background:#2fe05a"></span>Green</button>
+    <button class="chip" data-c="blue"><span class="sw" style="background:#4d7dff"></span>Blue</button>
+    <div id="dot"><i></i>Light</div>
+  </div>
+  <div id="bottom">
+    <div id="msg" class="muted">Put the box on the light, then tap Fire.</div>
+    <div id="dists">
+      <button class="chip" data-d="5">5 m</button>
+      <button class="chip on" data-d="10">10 m</button>
+      <button class="chip" data-d="20">20 m</button>
+      <button class="chip" data-d="30">30 m</button>
+      <button class="chip" data-d="none">No light</button>
+    </div>
+    <div id="row">
+      <button class="side" id="back">Back</button>
+      <button id="fire">FIRE</button>
+      <button class="side" id="show">Results</button>
+    </div>
+  </div>
+</section>
+
+<section id="res" hidden>
+  <h1>Results</h1>
+  <p class="muted">Hits should be high at each distance. With <b>No light</b>, hits should be zero.</p>
+  <table id="tbl"></table>
+  <p><button class="big go" id="copy">Copy results</button></p>
+  <textarea id="raw" readonly></textarea>
+  <p><button class="big alt" id="close">Back to camera</button>
+  <button class="big alt" id="clear">Clear results</button></p>
+</section>
+
+<section id="light" hidden>
+  <div class="bar">
+    <button class="chip on" data-l="#ff0000">Red</button>
+    <button class="chip" data-l="#00ff00">Green</button>
+    <button class="chip" data-l="#0000ff">Blue</button>
+    <button class="chip" id="lightx">Done</button>
+  </div>
+</section>
+
+<script src="scope/detect.js"></script>
+<script>
+(function () {
+  var D = window.ScopeDetect;
+  var $ = function (id) { return document.getElementById(id); };
+  var video = $('v'), box = $('box'), msg = $('msg');
+  var ctx = document.createElement('canvas').getContext('2d', { willReadFrequently: true });
+  var s = { color: 'red', dist: '10', stream: null, timer: 0, tracker: D.createTracker(5, 2), frame: null, shots: [], wake: null };
+  try { s.shots = JSON.parse(localStorage.getItem('dhappa-beacon') || '[]'); } catch (e) {}
+
+  function save() { try { localStorage.setItem('dhappa-beacon', JSON.stringify(s.shots.slice(-300))); } catch (e) {} }
+  function show(el, on) { el.hidden = !on; }
+
+  // ---- be the light --------------------------------------------------------
+  function lightOn() {
+    show($('start'), false); show($('light'), true);
+    $('light').style.background = '#ff0000';
+    try { if (navigator.wakeLock) navigator.wakeLock.request('screen').then(function (w) { s.wake = w; }, function () {}); } catch (e) {}
+  }
+  function lightOff() {
+    show($('light'), false); show($('start'), true);
+    if (s.wake) { try { s.wake.release(); } catch (e) {} s.wake = null; }
+  }
+  $('be').onclick = lightOn;
+  $('lightx').onclick = lightOff;
+  Array.prototype.forEach.call(document.querySelectorAll('[data-l]'), function (b) {
+    b.onclick = function () {
+      $('light').style.background = b.getAttribute('data-l');
+      Array.prototype.forEach.call(document.querySelectorAll('[data-l]'), function (o) { o.classList.toggle('on', o === b); });
+    };
+  });
+
+  // ---- aim and fire --------------------------------------------------------
+  function roi() {
+    var vw = video.videoWidth, vh = video.videoHeight;
+    var cw = video.clientWidth, ch = video.clientHeight;
+    var k = Math.max(cw / vw, ch / vh);
+    var bw = Math.min(cw * 0.56, 300), bh = bw * 0.75;
+    box.style.width = bw + 'px'; box.style.height = bh + 'px';
+    var rect = box.getBoundingClientRect(), vr = video.getBoundingClientRect();
+    var cx = (rect.left + rect.width / 2 - vr.left - cw / 2) / k + vw / 2;
+    var cy = (rect.top + rect.height / 2 - vr.top - ch / 2) / k + vh / 2;
+    var w = Math.max(16, Math.round(bw / k)), h = Math.max(12, Math.round(bh / k));
+    return { x: Math.max(0, Math.round(cx - w / 2)), y: Math.max(0, Math.round(cy - h / 2)), w: Math.min(w, vw), h: Math.min(h, vh) };
+  }
+
+  function look() {
+    if (!video.videoWidth) return;
+    var r = roi();
+    ctx.canvas.width = r.w; ctx.canvas.height = r.h;
+    ctx.drawImage(video, r.x, r.y, r.w, r.h, 0, 0, r.w, r.h);
+    var img = ctx.getImageData(0, 0, r.w, r.h);
+    s.frame = img;
+    var res = D.findLight(img.data, r.w, r.h, s.color);
+    s.tracker.push(res);
+    $('dot').className = res.found ? 'on' : '';
+  }
+
+  function startCam() {
+    $('err').textContent = '';
+    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+      $('err').textContent = 'This browser cannot open the camera. Try Safari on iPhone or Chrome on Android.';
+      return;
+    }
+    navigator.mediaDevices.getUserMedia({
+      video: { facingMode: { ideal: 'environment' }, width: { ideal: 1280 }, height: { ideal: 720 } }, audio: false
+    }).then(function (stream) {
+      s.stream = stream; video.srcObject = stream;
+      return video.play();
+    }).then(function () {
+      show($('start'), false); show($('cam'), true);
+      clearInterval(s.timer); s.timer = setInterval(look, 90);
+    }).catch(function (e) {
+      $('err').textContent = (e && e.name === 'NotAllowedError')
+        ? 'Camera is blocked. Allow the camera for this page in your browser settings, then try again.'
+        : 'Could not open the camera (' + (e && e.name || 'error') + ').';
+    });
+  }
+  function stopCam() {
+    clearInterval(s.timer);
+    if (s.stream) { s.stream.getTracks().forEach(function (t) { t.stop(); }); s.stream = null; }
+    show($('cam'), false); show($('start'), true);
+  }
+  $('aim').onclick = startCam;
+  $('back').onclick = stopCam;
+
+  function pick(attr, key) {
+    Array.prototype.forEach.call(document.querySelectorAll('[' + attr + ']'), function (b) {
+      b.onclick = function () {
+        s[key] = b.getAttribute(attr);
+        Array.prototype.forEach.call(document.querySelectorAll('[' + attr + ']'), function (o) { o.classList.toggle('on', o === b); });
+        s.tracker.reset();
+      };
+    });
+  }
+  pick('data-c', 'color'); pick('data-d', 'dist');
+
+  var RELAXED = { minArea: 1, minPeak: 140, minContrast: 15, maxFrac: 0.3, minFill: 0.05, maxAspect: 20 };
+
+  $('fire').onclick = function () {
+    var v = s.tracker.verdict();
+    var shot = { t: Date.now(), color: s.color, dist: s.dist, hit: v.hit, seen: v.hits + '/' + v.frames };
+    var text;
+    if (v.hit) {
+      shot.area = v.best.area; shot.peak = Math.round(v.best.peak); shot.contrast = Math.round(v.best.contrast);
+      text = '<b style="color:#19c37d">HIT</b><br>seen in ' + shot.seen + ' frames, size ' + shot.area + ' px';
+    } else {
+      var near = s.frame ? D.findLight(s.frame.data, s.frame.width, s.frame.height, s.color, RELAXED) : null;
+      if (near && near.found) {
+        shot.near = { area: near.area, peak: Math.round(near.peak), contrast: Math.round(near.contrast) };
+        text = '<b style="color:#ff8a80">MISS</b><br>weak spot only: size ' + near.area + ' px, brightness ' + shot.near.peak + ', contrast ' + shot.near.contrast;
+      } else {
+        text = '<b style="color:#ff8a80">MISS</b><br>no ' + s.color + ' light in the box';
+      }
+    }
+    s.shots.push(shot); save();
+    msg.innerHTML = text;
+    box.className = v.hit ? 'hit' : 'miss';
+    setTimeout(function () { box.className = ''; }, 450);
+    try { if (navigator.vibrate) navigator.vibrate(v.hit ? [40, 40, 40] : 18); } catch (e) {}
+  };
+
+  // ---- results -------------------------------------------------------------
+  function label(d) { return d === 'none' ? 'No light' : d + ' m'; }
+  function summary() {
+    var groups = {}, order = [];
+    s.shots.forEach(function (x) {
+      var k = x.color + '|' + x.dist;
+      if (!groups[k]) { groups[k] = { color: x.color, dist: x.dist, n: 0, hits: 0 }; order.push(k); }
+      groups[k].n++; if (x.hit) groups[k].hits++;
+    });
+    return order.map(function (k) { return groups[k]; }).sort(function (a, b) {
+      var da = a.dist === 'none' ? 999 : +a.dist, db = b.dist === 'none' ? 999 : +b.dist;
+      return a.color < b.color ? -1 : a.color > b.color ? 1 : da - db;
+    });
+  }
+  function renderResults() {
+    var rows = summary(), html = '<tr><th>Colour</th><th>Distance</th><th>Hits</th></tr>';
+    rows.forEach(function (g) {
+      html += '<tr><td>' + g.color + '</td><td>' + label(g.dist) + '</td><td>' + g.hits + ' of ' + g.n + '</td></tr>';
+    });
+    if (!rows.length) html += '<tr><td colspan="3" class="muted">No shots yet.</td></tr>';
+    $('tbl').innerHTML = html;
+    var lines = ['Dhappa light test ' + new Date().toISOString(), navigator.userAgent, ''];
+    rows.forEach(function (g) { lines.push(g.color + ' ' + label(g.dist) + ': ' + g.hits + ' of ' + g.n); });
+    lines.push('', 'last shots (colour, distance, hit, frames seen, size/brightness/contrast or near miss):');
+    s.shots.slice(-30).forEach(function (x) {
+      var d = x.hit ? [x.area, x.peak, x.contrast].join('/') : (x.near ? 'near ' + [x.near.area, x.near.peak, x.near.contrast].join('/') : '-');
+      lines.push([x.color, label(x.dist), x.hit ? 'HIT' : 'miss', x.seen, d].join(', '));
+    });
+    $('raw').value = lines.join('\n');
+  }
+  $('show').onclick = function () { renderResults(); show($('res'), true); };
+  $('close').onclick = function () { show($('res'), false); };
+  $('clear').onclick = function () { s.shots = []; save(); renderResults(); };
+  $('copy').onclick = function () {
+    var t = $('raw').value;
+    var done = function () { $('copy').textContent = 'Copied'; setTimeout(function () { $('copy').textContent = 'Copy results'; }, 1500); };
+    if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(t).then(done, function () { $('raw').select(); });
+    else { $('raw').select(); try { document.execCommand('copy'); done(); } catch (e) {} }
+  };
+  window.addEventListener('resize', function () { if (!$('cam').hidden) roi(); });
+})();
+</script>
+</body>
+</html>

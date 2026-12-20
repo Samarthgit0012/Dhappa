@@ -7,10 +7,11 @@
     "start": "expo start",
     "web": "expo start --web",
     "build:map": "node scripts/build-map-html.mjs",
-    "build:web": "npm run build:map && expo export -p web",
+    "build:web": "npm run build:map && npm run build:scope && expo export -p web",
     "typecheck": "tsc --noEmit",
     "test": "node --test --test-concurrency=1 tests/*.test.mjs",
-    "fake-server": "node tests/fake-supabase.mjs"
+    "fake-server": "node tests/fake-supabase.mjs",
+    "build:scope": "node scripts/build-scope.mjs"
   },
   "dependencies": {
     "@expo-google-fonts/lilita-one": "^0.4.1",
